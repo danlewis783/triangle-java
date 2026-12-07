@@ -106,6 +106,31 @@ class FailureCaptureTest {
     }
 
     @Test
+    void strictComparisonCapturesTheInputWhenValidMeshesDiffer() {
+        TriangleMesher reference = input -> {
+            TriangleMesherOutput output = TriangleMeshers.javaMesher().mesh(input);
+            assertThat(output).as("reference mesh").isNotNull();
+            assertThat(output.segmentMarkerList).as("reference segment markers").isNotNull();
+            output.segmentMarkerList[0] = 2;
+            return output;
+        };
+        TriangleMesher mesher = TriangleMeshers.comparing(TriangleMeshers.javaMesher(), reference);
+
+        MeshContractException failure = catchThrowableOfType(
+                MeshContractException.class, () -> mesher.mesh(square()));
+
+        assertThat(failure).as("strict comparison failure").isNotNull();
+        assertThat(failure.getMessage()).contains("mesher outputs differ", "[input captured: ");
+        String capturePath = failure.capturePath();
+        assertThat(capturePath).as("captured comparison input").isNotNull();
+        Path dump = Paths.get(capturePath);
+        assertThat(dump).exists();
+        TriangleMesherInput repro = TriangleJson.readInput(dump);
+        assertThat(repro).as("comparison repro input").isNotNull()
+                .returns(4, input -> input.numberOfPoints);
+    }
+
+    @Test
     void disablingCaptureLeavesTheExceptionClean() throws Exception {
         System.setProperty("triangle.captureFailures", "false");
         TriangleMesher m = TriangleMeshers.validating(BAD);

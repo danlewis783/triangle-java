@@ -48,7 +48,7 @@ The consumer depends only on the `com.example.placeholder.triangle` package:
   (interleaved primitive arrays). They are both the natural Java model and the
   marshalling boundary for the native adapter.
 - **`TriangleMeshers`** — factory: `javaMesher()`, `nativeMesher()`,
-  `validating(...)`, `differential(...)`.
+  `validating(...)`, `differential(...)`, `comparing(...)`.
 
 Output triangles are linear (three corners). **Neighbour-slot convention:**
 `neighborList[3*i + j]` is the triangle across the edge *opposite corner `j`* of
@@ -146,6 +146,27 @@ mesher must honour the full contract). A safe rollout:
 4. Switch to `javaMesher()` for a pure-JVM result — no native dependency.
 
 Each step is contract-checked, not byte-compared.
+
+For a stricter diagnostic, use
+`TriangleMeshers.comparing(javaMesher(), nativeMesher())`. It validates both
+outputs and compares exact point coordinates, triangle connectivity and region
+attributes, boundary segments and markers, and adjacency, ignoring node,
+triangle, segment and corner ordering. Signed zero coordinates are equivalent.
+Different valid refinements or diagonals are reported as differences.
+
+The two-argument form throws `MeshContractException` on contract violations or
+mesh differences and captures the input using the existing failure-capture
+settings. To collect or log differences and keep the primary output, supply a
+handler:
+
+```java
+TriangleMesher mesher = TriangleMeshers.comparing(
+        TriangleMeshers.javaMesher(), TriangleMeshers.nativeMesher(),
+        differences -> differences.forEach(System.err::println));
+```
+
+Both meshers run sequentially on the same input. `differential(...)` continues
+to report only when the primary mesh violates the contract.
 
 ---
 

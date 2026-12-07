@@ -345,18 +345,20 @@ public final class MeshValidator {
             q = a;
         }
         for (int s1 = 0; s1 < in.numberOfSegments; s1++) {
-            if (!strictlyOnSegment(o, segs, s1, p)) {
+            if (!strictlyOnSegment(o, in, s1, p)) {
                 continue;
             }
             for (int s2 = 0; s2 < in.numberOfSegments; s2++) {
-                if (s2 == s1 || !strictlyOnSegment(o, segs, s2, q)) {
+                if (s2 == s1 || !strictlyOnSegment(o, in, s2, q)) {
                     continue;
                 }
                 int join = sharedEndpoint(segs, s1, s2);
                 if (join < 0) {
                     continue;
                 }
-                double d1 = dist2(o, p, join), d2 = dist2(o, q, join);
+                double joinX = in.pointList[2 * join], joinY = in.pointList[2 * join + 1];
+                double d1 = distanceSquared(x(o, p), y(o, p), joinX, joinY);
+                double d2 = distanceSquared(x(o, q), y(o, q), joinX, joinY);
                 if (d1 < 1.001 * d2 && d1 > 0.999 * d2) {   /* a common shell */
                     return true;
                 }
@@ -366,15 +368,19 @@ public final class MeshValidator {
     }
 
     /** Whether output vertex {@code pt} lies strictly inside input segment
-        {@code s} of {@code segs} (collinear, away from both endpoints). */
+        {@code s} (collinear, away from both endpoints). */
     private static boolean strictlyOnSegment(TriangleMesherOutput o,
-                                             int[] segs, int s, int pt) {
-        int a = segs[2 * s], b = segs[2 * s + 1];
-        if (outOfRange(a, o.numberOfPoints) || outOfRange(b, o.numberOfPoints)) {
+                                             TriangleMesherInput in, int s, int pt) {
+        int[] segs = in.segmentList;
+        if (segs == null) {
             return false;
         }
-        double ax = x(o, a), ay = y(o, a);
-        double dx = x(o, b) - ax, dy = y(o, b) - ay;
+        int a = segs[2 * s], b = segs[2 * s + 1];
+        if (outOfRange(a, in.numberOfPoints) || outOfRange(b, in.numberOfPoints)) {
+            return false;
+        }
+        double ax = in.pointList[2 * a], ay = in.pointList[2 * a + 1];
+        double dx = in.pointList[2 * b] - ax, dy = in.pointList[2 * b + 1] - ay;
         double len2 = dx * dx + dy * dy;
         if (len2 <= 0) {
             return false;
@@ -397,7 +403,11 @@ public final class MeshValidator {
     }
 
     private static double dist2(TriangleMesherOutput o, int u, int v) {
-        double dx = x(o, u) - x(o, v), dy = y(o, u) - y(o, v);
+        return distanceSquared(x(o, u), y(o, u), x(o, v), y(o, v));
+    }
+
+    private static double distanceSquared(double ax, double ay, double bx, double by) {
+        double dx = ax - bx, dy = ay - by;
         return dx * dx + dy * dy;
     }
 
@@ -409,9 +419,8 @@ public final class MeshValidator {
      * Every input segment must be exactly covered by a contiguous chain of output
      * subsegments. Catches the case where a vertex lies on a segment: the segment
      * becomes a chain of mesh edges, and the output must reflect that rather than
-     * list the un-split segment. Input point indices coincide with output point
-     * indices (the original points come first), so {@code in.segmentList}
-     * endpoints address {@code out.pointList}.
+     * list the un-split segment. Input endpoints are read from the input point
+     * list, allowing output points to be renumbered.
      */
     private static void checkSegmentCoverage(TriangleMesherOutput o,
                                              TriangleMesherInput in, List<String> v) {
@@ -421,11 +430,11 @@ public final class MeshValidator {
         }
         for (int s = 0; s < in.numberOfSegments; s++) {
             int a = in.segmentList[2 * s], b = in.segmentList[2 * s + 1];
-            if (outOfRange(a, o.numberOfPoints) || outOfRange(b, o.numberOfPoints)) {
+            if (outOfRange(a, in.numberOfPoints) || outOfRange(b, in.numberOfPoints)) {
                 continue;            /* malformed mesh; other checks report it */
             }
-            double ax = x(o, a), ay = y(o, a);
-            double dx = x(o, b) - ax, dy = y(o, b) - ay;
+            double ax = in.pointList[2 * a], ay = in.pointList[2 * a + 1];
+            double dx = in.pointList[2 * b] - ax, dy = in.pointList[2 * b + 1] - ay;
             double len2 = dx * dx + dy * dy;
             if (len2 <= 0) {
                 continue;

@@ -1,10 +1,14 @@
 package com.example.placeholder.triangle;
 
 import com.example.placeholder.triangle.impl.CapturingTriangleMesher;
+import com.example.placeholder.triangle.impl.ComparingTriangleMesher;
 import com.example.placeholder.triangle.impl.DifferentialTriangleMesher;
 import com.example.placeholder.triangle.impl.JavaTriangleMesher;
 import com.example.placeholder.triangle.impl.NativeTriangleMesher;
 import com.example.placeholder.triangle.impl.ValidatingTriangleMesher;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Factory for {@link TriangleMesher} implementations and decorators. The
@@ -34,6 +38,19 @@ public final class TriangleMeshers {
     /** Wrap a mesher so every output is checked against the structural contract. */
     public static TriangleMesher validating(TriangleMesher delegate) {
         return new ValidatingTriangleMesher(delegate);
+    }
+
+    /** Validates both outputs and throws when their meshes differ after normalizing ordering. */
+    public static TriangleMesher comparing(TriangleMesher primary, TriangleMesher reference) {
+        return comparing(primary, reference, differences -> {
+            throw new MeshContractException("mesher outputs differ", differences);
+        });
+    }
+
+    /** Reports validation or mesh differences through a handler and returns the primary output. */
+    public static TriangleMesher comparing(TriangleMesher primary, TriangleMesher reference,
+                                          Consumer<List<String>> differencesHandler) {
+        return new ComparingTriangleMesher(primary, reference, differencesHandler);
     }
 
     /**
