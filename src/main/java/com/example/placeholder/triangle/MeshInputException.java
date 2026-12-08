@@ -1,9 +1,9 @@
 package com.example.placeholder.triangle;
 
-import com.google.common.collect.ImmutableList;
-
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -16,12 +16,12 @@ public class MeshInputException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 
-    private final ImmutableList<String> violations;
+    private final List<String> violations;
     private volatile @Nullable String capturePath;
 
     public MeshInputException(String message, List<String> violations) {
         super(message + ": " + violations);
-        this.violations = ImmutableList.copyOf(violations);
+        this.violations = Collections.unmodifiableList(new ArrayList<>(violations));
     }
 
     /** The input-contract violations that caused this exception. */

@@ -20,14 +20,12 @@ dependencies {
     implementation(libs.jackson.databind)
     // Nullability annotations (class-retention) are needed only to compile.
     compileOnly(libs.jetbrains.annotations)
-    implementation(libs.guava)
     testImplementation(libs.assertj)
     // The bench source set sees the same dependencies as main (e.g. JNA).
     "benchImplementation"(sourceSets.main.get().output)
     "benchImplementation"(libs.jna)
     "benchImplementation"(libs.jackson.databind)
     "benchCompileOnly"(libs.jetbrains.annotations)
-    "benchImplementation"(libs.guava)
     // JMH: core annotations/runner on the bench classpath, generator as the
     // annotation processor (emits the BenchmarkList + generated harness classes).
     "benchImplementation"(libs.jmh.core)
