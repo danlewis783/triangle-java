@@ -1,9 +1,8 @@
 package com.example.placeholder.triangle;
 
-import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
 
 /**
  * Input to {@link TriangleMesher}: a planar straight-line graph plus options.
@@ -64,21 +63,37 @@ public final class TriangleMesherInput {
      */
     public static final class Builder {
 
-        private final DoubleArrayList points = new DoubleArrayList();
-        private final IntArrayList segments = new IntArrayList();
-        private final IntArrayList segmentMarkers = new IntArrayList();
-        private final DoubleArrayList holes = new DoubleArrayList();
-        private final DoubleArrayList regions = new DoubleArrayList();
+        /* Growable arrays, each filled to its count of entries (not of items). */
+        private double[] points = new double[16];
+        private int pointsLength;
+        private int[] segments = new int[16];
+        private int segmentsLength;
+        private int[] segmentMarkers = new int[8];
+        private int segmentMarkersLength;
+        private double[] holes = new double[0];
+        private int holesLength;
+        private double[] regions = new double[0];
+        private int regionsLength;
         private double minAngleDegrees;
         private boolean quiet = true;
 
         private Builder() {}
 
+        /** {@code a}, or a copy of it at least twice as long when it holds fewer than {@code needed} entries. */
+        private static double[] ensure(double[] a, int needed) {
+            return needed <= a.length ? a : Arrays.copyOf(a, Math.max(needed, 2 * a.length));
+        }
+
+        private static int[] ensure(int[] a, int needed) {
+            return needed <= a.length ? a : Arrays.copyOf(a, Math.max(needed, 2 * a.length));
+        }
+
         /** Add a point; returns its index, for wiring segments. */
         public int point(double x, double y) {
-            points.add(x);
-            points.add(y);
-            return points.size() / 2 - 1;
+            points = ensure(points, pointsLength + 2);
+            points[pointsLength++] = x;
+            points[pointsLength++] = y;
+            return pointsLength / 2 - 1;
         }
 
         /** Add an unmarked segment (marker 0) between point indices {@code a} and {@code b}. */
@@ -88,16 +103,19 @@ public final class TriangleMesherInput {
 
         /** Add a segment between point indices {@code a} and {@code b} carrying {@code marker}. */
         public Builder segment(int a, int b, int marker) {
-            segments.add(a);
-            segments.add(b);
-            segmentMarkers.add(marker);
+            segments = ensure(segments, segmentsLength + 2);
+            segments[segmentsLength++] = a;
+            segments[segmentsLength++] = b;
+            segmentMarkers = ensure(segmentMarkers, segmentMarkersLength + 1);
+            segmentMarkers[segmentMarkersLength++] = marker;
             return this;
         }
 
         /** Mark the region containing {@code (x, y)} as a hole to carve away. */
         public Builder hole(double x, double y) {
-            holes.add(x);
-            holes.add(y);
+            holes = ensure(holes, holesLength + 2);
+            holes[holesLength++] = x;
+            holes[holesLength++] = y;
             return this;
         }
 
@@ -106,10 +124,11 @@ public final class TriangleMesherInput {
          * maximum triangle area.
          */
         public Builder region(double x, double y, double attribute, double maxArea) {
-            regions.add(x);
-            regions.add(y);
-            regions.add(attribute);
-            regions.add(maxArea);
+            regions = ensure(regions, regionsLength + 4);
+            regions[regionsLength++] = x;
+            regions[regionsLength++] = y;
+            regions[regionsLength++] = attribute;
+            regions[regionsLength++] = maxArea;
             return this;
         }
 
@@ -127,20 +146,20 @@ public final class TriangleMesherInput {
 
         public TriangleMesherInput build() {
             TriangleMesherInput in = new TriangleMesherInput();
-            in.pointList = points.toDoubleArray();
-            in.numberOfPoints = points.size() / 2;
-            in.numberOfSegments = segmentMarkers.size();
+            in.pointList = Arrays.copyOf(points, pointsLength);
+            in.numberOfPoints = pointsLength / 2;
+            in.numberOfSegments = segmentMarkersLength;
             if (in.numberOfSegments > 0) {
-                in.segmentList = segments.toIntArray();
-                in.segmentMarkerList = segmentMarkers.toIntArray();
+                in.segmentList = Arrays.copyOf(segments, segmentsLength);
+                in.segmentMarkerList = Arrays.copyOf(segmentMarkers, segmentMarkersLength);
             }
-            in.numberOfHoles = holes.size() / 2;
+            in.numberOfHoles = holesLength / 2;
             if (in.numberOfHoles > 0) {
-                in.holeList = holes.toDoubleArray();
+                in.holeList = Arrays.copyOf(holes, holesLength);
             }
-            in.numberOfRegions = regions.size() / 4;
+            in.numberOfRegions = regionsLength / 4;
             if (in.numberOfRegions > 0) {
-                in.regionList = regions.toDoubleArray();
+                in.regionList = Arrays.copyOf(regions, regionsLength);
             }
             in.minAngleDegrees = minAngleDegrees;
             in.quiet = quiet;

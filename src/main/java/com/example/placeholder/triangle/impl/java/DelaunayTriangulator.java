@@ -2,8 +2,6 @@ package com.example.placeholder.triangle.impl.java;
 
 import com.example.placeholder.triangle.predicate.Predicates;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -68,9 +66,9 @@ public final class DelaunayTriangulator {
         the collected cavity slots, and the cavity-boundary edges packed flat
         as {u, w, outerNeighbour} triples (one int list instead of an int[3]
         per edge - insertion runs once per input point). */
-        private final IntArrayList flood = new IntArrayList(64);
-        private final IntArrayList cavity = new IntArrayList(64);
-        private final IntArrayList fan = new IntArrayList(96);
+        private final IntList flood = new IntList(64);
+        private final IntList cavity = new IntList(64);
+        private final IntList fan = new IntList(96);
 
         /* Generation-stamped fan-linking scratch (vertex -> the new fan triangle
         seeing it as u/w) - the vertex count is fixed at n+3, so these are
@@ -178,9 +176,9 @@ public final class DelaunayTriangulator {
             cavity.clear();
             fan.clear();
             cavityGen[start] = gen;
-            flood.push(start);
+            flood.add(start);
             while (!flood.isEmpty()) {
-                int t = flood.popInt();
+                int t = flood.pop();
                 cavity.add(t);
                 for (int j = 0; j < 3; j++) {
                     int nb = tris.neighbor(t, j);
@@ -190,7 +188,7 @@ public final class DelaunayTriangulator {
                     }
                     if (nb >= 0 && inCircle(nb, px, py)) {
                         cavityGen[nb] = gen;
-                        flood.push(nb); /* nb joins the cavity */
+                        flood.add(nb); /* nb joins the cavity */
                     } else {
                         fan.add(u); /* (u,w) is a cavity-boundary edge */
                         fan.add(w);
@@ -199,7 +197,7 @@ public final class DelaunayTriangulator {
                 }
             }
             for (int i = 0; i < cavity.size(); i++) {
-                tris.free(cavity.getInt(i));
+                tris.free(cavity.get(i));
             }
             recent = refan(p);
         }
@@ -214,7 +212,7 @@ public final class DelaunayTriangulator {
         private int refan(int p) {
             int last = -1;
             for (int i = 0; i < fan.size(); i += 3) {
-                int u = fan.getInt(i), w = fan.getInt(i + 1), nb = fan.getInt(i + 2);
+                int u = fan.get(i), w = fan.get(i + 1), nb = fan.get(i + 2);
                 int id = allocSlot(u, w, p, nb);
                 last = id;
                 if (nb >= 0) {

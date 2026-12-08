@@ -3,10 +3,10 @@ package com.example.placeholder.triangle.contract;
 import com.example.placeholder.triangle.MeshInputException;
 import com.example.placeholder.triangle.TriangleMesherInput;
 
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Structural validation of a {@link TriangleMesherInput} - the input-side counterpart of {@link MeshValidator}, run
@@ -197,8 +197,7 @@ public final class InputValidator {
         if (segs == null || in.numberOfSegments == 0) {
             return;
         }
-        Long2IntOpenHashMap seen = new Long2IntOpenHashMap(2 * in.numberOfSegments);
-        seen.defaultReturnValue(-1);
+        Map<Long, Integer> seen = new HashMap<>(2 * in.numberOfSegments);
         for (int s = 0; s < in.numberOfSegments; s++) {
             int a = segs[2 * s];
             int b = segs[2 * s + 1];
@@ -220,8 +219,8 @@ public final class InputValidator {
                 continue;
             }
             long key = ((long) Math.min(a, b) << 32) | (Math.max(a, b) & 0xffffffffL);
-            int first = seen.putIfAbsent(key, s);
-            if (first >= 0) {
+            Integer first = seen.putIfAbsent(key, s);
+            if (first != null) {
                 v.add("segments: segment " + s + " duplicates segment " + first + " (" + a + ", " + b + ")");
             }
         }

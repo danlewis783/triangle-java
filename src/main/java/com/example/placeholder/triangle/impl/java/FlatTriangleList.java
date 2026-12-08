@@ -1,7 +1,5 @@
 package com.example.placeholder.triangle.impl.java;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-
 import java.util.Arrays;
 
 /**
@@ -24,7 +22,7 @@ final class FlatTriangleList {
     private double[] attrs; /* 1 per slot */
     private int slots; /* arena size, dead included */
     private int live;
-    private final IntArrayList freeSlots = new IntArrayList();
+    private final IntList freeSlots = new IntList();
 
     FlatTriangleList(int expectedTriangles) {
         int cap = Math.max(4, expectedTriangles);
@@ -53,7 +51,7 @@ final class FlatTriangleList {
     int alloc(int a, int b, int c, int n0, int n1, int n2, double attr) {
         int t;
         if (!freeSlots.isEmpty()) {
-            t = freeSlots.popInt();
+            t = freeSlots.pop();
         } else {
             t = slots++;
             if (attrs.length < slots) {
@@ -77,7 +75,7 @@ final class FlatTriangleList {
     /** Mark slot {@code t} dead and queue it for reuse. */
     void free(int t) {
         corners[3 * t] = DEAD;
-        freeSlots.push(t);
+        freeSlots.add(t);
         live--;
     }
 

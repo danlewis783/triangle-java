@@ -60,12 +60,14 @@ at the front and writing the output DTO's arrays at the back.
 Internal representations: vertices in `FlatPointList` (append-only interleaved
 `double[]`), triangles in `FlatTriangleList` (slot arena carrying corners,
 neighbour links, region attribute, and liveness; corners fixed at alloc,
-neighbour links the one mutable facet), segments and all other dynamic
-collections in fastutil primitive lists. Geometric truth comes from
+neighbour links the one mutable facet), segments, index lists, and stacks in
+`IntList` (a growable `int[]`), breadth-first floods and the encroachment
+queue in `IntQueue`, and edge-keyed maps and sets in `LongIntMap` (open
+addressing over a `long[]` and an `int[]`). Geometric truth comes from
 `predicate.Predicates` — exact-sign orient2d/incircle behind a fast filter —
-reached only through `impl.java.Geometry`. The one hand-rolled idiom is
-generation-stamped scratch arrays (membership valid iff stamp equals the
-current generation), which is an algorithm, not a container.
+reached only through `impl.java.Geometry`. Scratch membership uses
+generation-stamped arrays (membership valid iff stamp equals the current
+generation), which is an algorithm, not a container.
 
 ## The contracts (how correctness is defined)
 

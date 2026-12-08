@@ -7,8 +7,6 @@ import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.contract.InputValidator;
 import com.example.placeholder.triangle.impl.FailureCapture;
 
-import it.unimi.dsi.fastutil.ints.IntList;
-
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -334,7 +332,7 @@ public final class JavaTriangleMesher implements TriangleMesher {
     private static void enqueueFan(BadTriQueue bad, IncrementalCdt mesh, double cosSqBound, AreaBounds areaBounds) {
         IntList fan = mesh.lastFanTriangles();
         for (int i = 0; i < fan.size(); i++) {
-            enqueueIfBad(bad, mesh, fan.getInt(i), cosSqBound, areaBounds);
+            enqueueIfBad(bad, mesh, fan.get(i), cosSqBound, areaBounds);
         }
     }
 

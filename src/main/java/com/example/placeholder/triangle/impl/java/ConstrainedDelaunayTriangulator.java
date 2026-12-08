@@ -3,11 +3,6 @@ package com.example.placeholder.triangle.impl.java;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 
-import it.unimi.dsi.fastutil.Hash;
-import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -53,7 +48,7 @@ public final class ConstrainedDelaunayTriangulator {
         maintained-adjacency arena. */
         CdtMesh mesh = new CdtMesh(pts, tris);
         for (int s = 0; s < pslg.segmentMarkers.size(); s++) {
-            mesh.recoverSegment(pslg.segments.getInt(2 * s), pslg.segments.getInt(2 * s + 1));
+            mesh.recoverSegment(pslg.segments.get(2 * s), pslg.segments.get(2 * s + 1));
         }
         mesh.restoreDelaunay();
         boolean[] removed = mesh.carve(in.holeList, in.numberOfHoles);
@@ -73,10 +68,10 @@ public final class ConstrainedDelaunayTriangulator {
      */
     private static final class Pslg {
         final FlatPointList points;
-        final IntArrayList segments; /* interleaved (a, b) per segment */
-        final IntArrayList segmentMarkers; /* one marker per segment */
+        final IntList segments; /* interleaved (a, b) per segment */
+        final IntList segmentMarkers; /* one marker per segment */
 
-        private Pslg(FlatPointList points, IntArrayList segments, IntArrayList segmentMarkers) {
+        private Pslg(FlatPointList points, IntList segments, IntList segmentMarkers) {
             this.points = points;
             this.segments = segments;
             this.segmentMarkers = segmentMarkers;
@@ -88,8 +83,8 @@ public final class ConstrainedDelaunayTriangulator {
         are resolved (the input arrays must not be mutated). Absent markers
         default to 0. */
         FlatPointList pts = FlatPointList.copyOf(in.pointList, in.numberOfPoints);
-        IntArrayList segs = new IntArrayList(2 * in.numberOfSegments);
-        IntArrayList markers = new IntArrayList(in.numberOfSegments);
+        IntList segs = new IntList(2 * in.numberOfSegments);
+        IntList markers = new IntList(in.numberOfSegments);
         int[] segList = in.segmentList;
         int[] markerList = in.segmentMarkerList;
         if (segList != null) {
@@ -120,10 +115,10 @@ public final class ConstrainedDelaunayTriangulator {
                             || box[4 * j + 2] > box[4 * i + 3]) {
                         continue; /* disjoint boxes cannot cross */
                     }
-                    int aA = segs.getInt(2 * i);
-                    int aB = segs.getInt(2 * i + 1);
-                    int bA = segs.getInt(2 * j);
-                    int bB = segs.getInt(2 * j + 1);
+                    int aA = segs.get(2 * i);
+                    int aB = segs.get(2 * i + 1);
+                    int bA = segs.get(2 * j);
+                    int bB = segs.get(2 * j + 1);
                     if (aA == bA || aA == bB || aB == bA || aB == bB) {
                         continue; /* sharing an endpoint: no crossing */
                     }
@@ -133,10 +128,10 @@ public final class ConstrainedDelaunayTriangulator {
                         segs.set(2 * j + 1, c); /* (bA, c) */
                         segs.add(c);
                         segs.add(aB);
-                        markers.add(markers.getInt(i));
+                        markers.add(markers.get(i));
                         segs.add(c);
                         segs.add(bB);
-                        markers.add(markers.getInt(j));
+                        markers.add(markers.get(j));
                         changed = true;
                         break crossings;
                     }
@@ -156,13 +151,13 @@ public final class ConstrainedDelaunayTriangulator {
         int origSegs = markers.size();
         double[] box = segmentBoxes(pts, segs, origSegs);
         for (int i = 0; i < origSegs; i++) {
-            int a = segs.getInt(2 * i);
-            int b = segs.getInt(2 * i + 1);
+            int a = segs.get(2 * i);
+            int b = segs.get(2 * i + 1);
             double ax = pts.x(a);
             double ay = pts.y(a);
             double abx = pts.x(b) - ax;
             double aby = pts.y(b) - ay;
-            IntArrayList chain = null;
+            List<Integer> chain = null;
             for (int v = 0; v < pts.size(); v++) {
                 if (pts.x(v) < box[4 * i]
                         || pts.x(v) > box[4 * i + 1]
@@ -172,7 +167,7 @@ public final class ConstrainedDelaunayTriangulator {
                 }
                 if (v != a && v != b && onSegmentInterior(pts, a, b, v)) {
                     if (chain == null) {
-                        chain = new IntArrayList();
+                        chain = new ArrayList<>();
                     }
                     chain.add(v);
                 }
@@ -186,10 +181,10 @@ public final class ConstrainedDelaunayTriangulator {
                     Double.compare(
                             (pts.x(u) - ax) * abx + (pts.y(u) - ay) * aby,
                             (pts.x(v) - ax) * abx + (pts.y(v) - ay) * aby));
-            int marker = markers.getInt(i);
+            int marker = markers.get(i);
             int prev = a;
             for (int k = 0; k < chain.size(); k++) {
-                int v = chain.getInt(k);
+                int v = chain.get(k);
                 if (prev == a) {
                     segs.set(2 * i + 1, v); /* first chunk keeps index i */
                 } else {
@@ -208,11 +203,11 @@ public final class ConstrainedDelaunayTriangulator {
     }
 
     /** Closed bounding boxes per segment: {minX, maxX, minY, maxY} at 4i. */
-    private static double[] segmentBoxes(FlatPointList pts, IntArrayList segs, int count) {
+    private static double[] segmentBoxes(FlatPointList pts, IntList segs, int count) {
         double[] box = new double[4 * count];
         for (int i = 0; i < count; i++) {
-            int a = segs.getInt(2 * i);
-            int b = segs.getInt(2 * i + 1);
+            int a = segs.get(2 * i);
+            int b = segs.get(2 * i + 1);
             box[4 * i] = Math.min(pts.x(a), pts.x(b));
             box[4 * i + 1] = Math.max(pts.x(a), pts.x(b));
             box[4 * i + 2] = Math.min(pts.y(a), pts.y(b));
@@ -269,9 +264,10 @@ public final class ConstrainedDelaunayTriangulator {
         private final int[] cor; /* 3 corner vertex indices per triangle */
         private final int[] nbr; /* 3 neighbour triangle ids per triangle, -1 on a boundary */
         private final int[] vtri; /* one incident triangle per vertex, for the rotation walks */
-        /* Recovered segment edges: a primitive set, since the
-        Delaunay-restoration loop probes it once per popped edge. */
-        private final LongOpenHashSet segSet = new LongOpenHashSet(64, Hash.FAST_LOAD_FACTOR);
+        /* Recovered segment edges, as a primitive set (keys only; the values are
+        unused), since the Delaunay-restoration loop probes it once per popped
+        edge. */
+        private final LongIntMap segSet = new LongIntMap(64);
 
         CdtMesh(FlatPointList pts, List<Corners> tris) {
             this.pts = pts;
@@ -416,7 +412,7 @@ public final class ConstrainedDelaunayTriangulator {
                     queue.add(e); /* reflex now; retry after others flip */
                 }
             }
-            segSet.add(key(a, b));
+            segSet.put(key(a, b), 0);
         }
 
         /**
@@ -566,15 +562,15 @@ public final class ConstrainedDelaunayTriangulator {
         void restoreDelaunay() {
             /* A primitive stack of edge slots (3*t+j): it starts with all 3T
             edges and churns with every flip, so boxing here was measurable. */
-            IntArrayList stack = new IntArrayList(3 * nt + 16);
+            IntList stack = new IntList(3 * nt + 16);
             for (int e = 0; e < 3 * nt; e++) {
                 /* pops 3*nt-1 first (LIFO) */
-                stack.push(e);
+                stack.add(e);
             }
             int guard = 0;
             int cap = 200 * (nt + 1);
             while (!stack.isEmpty() && guard++ < cap) {
-                int e = stack.popInt();
+                int e = stack.pop();
                 int t = e / 3;
                 int j = e % 3;
                 int nb = nbr[3 * t + j];
@@ -583,7 +579,7 @@ public final class ConstrainedDelaunayTriangulator {
                 }
                 int u = cor[3 * t + (j + 1) % 3];
                 int v = cor[3 * t + (j + 2) % 3];
-                if (segSet.contains(key(u, v))) {
+                if (segSet.containsKey(key(u, v))) {
                     continue;
                 }
                 int p = cor[3 * t + j];
@@ -592,8 +588,8 @@ public final class ConstrainedDelaunayTriangulator {
                         && convex(pts, u, v, p, q)) {
                     flip(t, nb, u, v, p, q);
                     for (int k = 0; k < 3; k++) {
-                        stack.push(3 * t + k);
-                        stack.push(3 * nb + k);
+                        stack.add(3 * t + k);
+                        stack.add(3 * nb + k);
                     }
                 }
             }
@@ -602,12 +598,12 @@ public final class ConstrainedDelaunayTriangulator {
         /* --- 5/6. carving and region attribution ----------------------------- */
 
         private boolean isSegmentEdge(int t, int j) {
-            return segSet.contains(key(cor[3 * t + (j + 1) % 3], cor[3 * t + (j + 2) % 3]));
+            return segSet.containsKey(key(cor[3 * t + (j + 1) % 3], cor[3 * t + (j + 2) % 3]));
         }
 
         boolean[] carve(double @Nullable [] holeList, int numberOfHoles) {
             boolean[] removed = new boolean[nt];
-            IntArrayFIFOQueue queue = new IntArrayFIFOQueue();
+            IntQueue queue = new IntQueue();
 
             /* Seed: triangles exposed to the outside across a non-segment hull edge. */
             for (int i = 0; i < nt; i++) {
@@ -629,7 +625,7 @@ public final class ConstrainedDelaunayTriangulator {
                 }
             }
             while (!queue.isEmpty()) {
-                int t = queue.dequeueInt();
+                int t = queue.dequeue();
                 for (int j = 0; j < 3; j++) {
                     int nb = nbr[3 * t + j];
                     if (nb >= 0 && !removed[nb] && !isSegmentEdge(t, j)) {
@@ -652,12 +648,12 @@ public final class ConstrainedDelaunayTriangulator {
                     continue;
                 }
                 double attribute = regionList[4 * r + 2];
-                IntArrayFIFOQueue queue = new IntArrayFIFOQueue();
+                IntQueue queue = new IntQueue();
                 boolean[] seen = new boolean[nt];
                 seen[start] = true;
                 queue.enqueue(start);
                 while (!queue.isEmpty()) {
-                    int t = queue.dequeueInt();
+                    int t = queue.dequeue();
                     attr[t] = attribute;
                     for (int j = 0; j < 3; j++) {
                         int nb = nbr[3 * t + j];

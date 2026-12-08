@@ -2,12 +2,6 @@ package com.example.placeholder.triangle.impl.java;
 
 import com.example.placeholder.triangle.TriangleMesherOutput;
 
-import it.unimi.dsi.fastutil.Hash;
-import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -46,18 +40,12 @@ final class IncrementalCdt {
     rebuild. Maintained as the fan replaces incident triangles. Primitive maps
     (get returns -1 when absent): the cavity gather probes an edge key per
     neighbour test, and boxed maps there dominated the refinement profile. */
-    private final Long2IntOpenHashMap segTri = newEdgeMap();
+    private final LongIntMap segTri = new LongIntMap(64);
     /* Each segment edge -> its index in `segments`, so an encroached subsegment
     found by edge can be split by index (splitting keeps the first half at its
     index). Its key set is exactly the current segment edges, so it doubles as
     the "is this edge a segment?" set for the cavity gather. */
-    private final Long2IntOpenHashMap segIndexByEdge = newEdgeMap();
-
-    private static Long2IntOpenHashMap newEdgeMap() {
-        Long2IntOpenHashMap m = new Long2IntOpenHashMap(64, Hash.FAST_LOAD_FACTOR);
-        m.defaultReturnValue(-1);
-        return m;
-    }
+    private final LongIntMap segIndexByEdge = new LongIntMap(64);
 
     /* Work queue of subsegments that may be encroached (segment indices) - a
     superset of the truly-encroached set, so emptying it proves none is
@@ -66,11 +54,11 @@ final class IncrementalCdt {
     (its point is rejected if it would), so none is needed there. Candidates are
     validated on poll, so stale or now-clean entries are simply discarded - the
     O(S)-per-iteration full rescan becomes O(1) amortized. */
-    private final IntArrayFIFOQueue encroachQueue = new IntArrayFIFOQueue();
+    private final IntQueue encroachQueue = new IntQueue();
 
     /* The ids created by the most recent insertion/split (the new fan): the
     "dirty set" the refinement loop re-tests instead of rescanning the mesh. */
-    private final IntArrayList lastFan = new IntArrayList();
+    private final IntList lastFan = new IntList();
 
     /* Generation-stamped cavity membership, so gathering a cavity is O(cavity)
     (never a full-size clear): a slot is in the current cavity iff its stamp
@@ -90,8 +78,8 @@ final class IncrementalCdt {
     the gather walks (a boxed ArrayDeque here was measurable in the JFR
     profile), the cavity slots it collects, and the boundary fan the commit
     consumes. */
-    private final IntArrayList flood = new IntArrayList(64);
-    private final IntArrayList cavityScratch = new IntArrayList();
+    private final IntList flood = new IntList(64);
+    private final IntList cavityScratch = new IntList();
     private final List<BoundaryEdge> fanScratch = new ArrayList<>();
 
     /* Encroachment lens factor: subsegment (a,b) is encroached by p iff the
@@ -129,9 +117,9 @@ final class IncrementalCdt {
         tris = base.triangles;
         cavityGen = new int[Math.max(16, tris.slotCount())];
         for (int s = 0; s < base.segmentMarkers.size(); s++) {
-            int a = base.segments.getInt(2 * s);
-            int b = base.segments.getInt(2 * s + 1);
-            segments.add(new Segment(a, b, base.segmentMarkers.getInt(s), a, b)); /* original endpoints = a, b */
+            int a = base.segments.get(2 * s);
+            int b = base.segments.get(2 * s + 1);
+            segments.add(new Segment(a, b, base.segmentMarkers.get(s), a, b)); /* original endpoints = a, b */
             segIndexByEdge.put(key(a, b), s);
             encroachQueue.enqueue(s); /* seed: every subsegment is a candidate */
         }
@@ -277,7 +265,7 @@ final class IncrementalCdt {
     /** Point {@link #segTri} for edge (a,b) at any live triangle in the last fan that carries it. */
     private void indexSegmentTriangle(int a, int b) {
         for (int i = 0; i < lastFan.size(); i++) {
-            int id = lastFan.getInt(i);
+            int id = lastFan.get(i);
             if (tris.hasCorner(id, a) && tris.hasCorner(id, b)) {
                 segTri.put(key(a, b), id);
                 return;
@@ -336,18 +324,18 @@ final class IncrementalCdt {
      */
     private int gatherCavity(double px, double py, int[] seeds, long skipEdgeKey, boolean checkEncroach) {
         gen++;
-        IntArrayList cavity = cavityScratch;
+        IntList cavity = cavityScratch;
         List<BoundaryEdge> fan = fanScratch;
         cavity.clear();
         fan.clear();
         for (int s : seeds) {
             if (cavityGen[s] != gen) {
                 cavityGen[s] = gen;
-                flood.push(s);
+                flood.add(s);
             }
         }
         while (!flood.isEmpty()) {
-            int t = flood.popInt();
+            int t = flood.pop();
             cavity.add(t);
             for (int j = 0; j < 3; j++) {
                 int nb = tris.neighbor(t, j);
@@ -361,7 +349,7 @@ final class IncrementalCdt {
                 }
                 if (inCircle(nb, px, py)) {
                     cavityGen[nb] = gen;
-                    flood.push(nb);
+                    flood.add(nb);
                 }
             }
         }
@@ -373,7 +361,7 @@ final class IncrementalCdt {
         here as they are found. */
         int encroached = -1;
         for (int i = 0; i < cavity.size(); i++) {
-            int t = cavity.getInt(i);
+            int t = cavity.get(i);
             for (int j = 0; j < 3; j++) {
                 int nb = tris.neighbor(t, j);
                 int u = tris.corner(t, (j + 1) % 3);
@@ -418,9 +406,9 @@ final class IncrementalCdt {
      */
     private void commitCavity(int pIdx) {
         lastFan.clear();
-        IntArrayList cavity = cavityScratch;
+        IntList cavity = cavityScratch;
         for (int i = 0; i < cavity.size(); i++) {
-            tris.free(cavity.getInt(i));
+            tris.free(cavity.get(i));
         }
         ensureFanScratch(points.size());
         for (BoundaryEdge f : fanScratch) {
@@ -546,7 +534,7 @@ final class IncrementalCdt {
      */
     int pollEncroachedSubsegment() {
         while (!encroachQueue.isEmpty()) {
-            int s = encroachQueue.dequeueInt();
+            int s = encroachQueue.dequeue();
             Segment seg = segments.get(s);
             for (int apex : apexesOfSegment(seg.a, seg.b)) {
                 if (apex >= 0 && inDiametralLens(seg.a, seg.b, apex)) {
@@ -563,7 +551,7 @@ final class IncrementalCdt {
      */
     private void enqueueEncroachFan() {
         for (int i = 0; i < lastFan.size(); i++) {
-            int t = lastFan.getInt(i);
+            int t = lastFan.get(i);
             for (int j = 0; j < 3; j++) {
                 int s = segIndexByEdge.get(key(tris.corner(t, j), tris.corner(t, (j + 1) % 3)));
                 if (s >= 0) {

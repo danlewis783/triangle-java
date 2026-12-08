@@ -2,8 +2,6 @@ package com.example.placeholder.triangle.impl.java;
 
 import com.example.placeholder.triangle.TriangleMesherOutput;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-
 /**
  * The constrained-Delaunay phase's product, in the pipeline's flat internal forms: the vertex store, the compacted live
  * triangle arena (neighbour ids in slot indexing), the recovered subsegments as interleaved {@code (a, b)} pairs with a
@@ -15,15 +13,15 @@ final class CdtResult {
 
     final FlatPointList points;
     final FlatTriangleList triangles;
-    final IntArrayList segments; /* interleaved (a, b) per segment */
-    final IntArrayList segmentMarkers; /* one marker per segment */
+    final IntList segments; /* interleaved (a, b) per segment */
+    final IntList segmentMarkers; /* one marker per segment */
     final boolean hasAttributes;
 
     CdtResult(
             FlatPointList points,
             FlatTriangleList triangles,
-            IntArrayList segments,
-            IntArrayList segmentMarkers,
+            IntList segments,
+            IntList segmentMarkers,
             boolean hasAttributes) {
         this.points = points;
         this.triangles = triangles;
@@ -39,8 +37,8 @@ final class CdtResult {
         out.pointList = points.toArray();
         TriangleUtils.writeTriangles(triangles, hasAttributes, out);
         out.numberOfSegments = segmentMarkers.size();
-        out.segmentList = segments.toIntArray();
-        out.segmentMarkerList = segmentMarkers.toIntArray();
+        out.segmentList = segments.toArray();
+        out.segmentMarkerList = segmentMarkers.toArray();
         return out;
     }
 }
