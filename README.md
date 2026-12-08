@@ -127,9 +127,13 @@ with no region) is not part of the target API.
 
 Marshals the input DTO into native memory, calls the native `triangulate()`
 (loaded by JNA from the vendored `triangle.dll`), copies the mesh back, and frees
-Triangle's allocations with `trifree`. Calls are serialized (native Triangle uses
-process-global state). Triangle aborts the process on a fatal input error rather
-than returning, so callers must supply valid geometry.
+Triangle's allocations with `trifree`. The DLL is the library-only build from
+the triangle repository's `light` branch, whose `triangulate()` returns a status
+instead of ending the process. The adapter checks the input with
+`InputValidator` first; if Triangle still reports an error, it throws with
+Triangle's description (`tristrerror`) and captures the input like any other
+meshing failure. Calls are serialized, although the light build keeps no global
+state and allows concurrent calls.
 
 ---
 
@@ -172,12 +176,12 @@ to report only when the primary mesh violates the contract.
 
 ## Vendored artifacts and their provenance
 
-These come from the reduced C Triangle reference repository and must be
-regenerated there if `triangle.c` changes:
+These come from the `light` branch of the reduced C Triangle reference
+repository and must be regenerated there if `triangle.c` changes:
 
 | File(s) | Source | Used by |
 |---|---|---|
-| `main/resources/win32-x86-64/triangle.dll` | `make shared` | `NativeTriangleMesher` (JNA) |
+| `main/resources/win32-x86-64/triangle.dll` | MSBuild, `build\Release\triangle.dll` | `NativeTriangleMesher` (JNA) |
 | `test/resources/contract/predicates.txt` | `predicate_oracle.c` | `PredicatesTest` |
 | `test/resources/meshes/*.txt` | `golden_runner.c` (final) and `phase_runner.c` (`.delaunay`, `.cdt`) | `ContractTest`, `PhaseValidationTest` |
 

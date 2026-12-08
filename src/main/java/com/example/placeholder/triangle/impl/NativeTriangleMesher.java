@@ -17,10 +17,13 @@ import org.jspecify.annotations.Nullable;
  * with switches derived from the input, copies the output mesh back into a
  * {@link TriangleMesherOutput}, and frees the arrays Triangle allocated.
  * <p>
- * Calls are serialized: native Triangle uses process-global state (the exact
- * arithmetic constants and the random seed), so concurrent triangulation is not
- * safe. Note also that Triangle aborts the process on a fatal input error
- * rather than returning, so callers must supply valid geometry.
+ * The input is checked with {@link InputValidator} first. If Triangle still
+ * reports an error, it has freed its own allocations, and this throws an
+ * {@link IllegalStateException} carrying Triangle's description, annotated with
+ * the captured input by {@link FailureCapture}.
+ * <p>
+ * Calls are serialized. The light build of Triangle keeps no global state and
+ * allows concurrent calls, so the lock is no longer required.
  */
 public final class NativeTriangleMesher implements TriangleMesher {
 
@@ -28,8 +31,8 @@ public final class NativeTriangleMesher implements TriangleMesher {
 
     @Override
     public TriangleMesherOutput mesh(TriangleMesherInput input) {
-        /* Fail fast on a malformed DTO: native Triangle aborts the whole process
-           on a fatal input error, so nothing structurally broken may reach it. */
+        /* Fail fast on a malformed DTO, with the validator's detailed messages
+           rather than Triangle's single status code. */
         try {
             InputValidator.requireValid(input);
         } catch (RuntimeException e) {
@@ -59,8 +62,15 @@ public final class NativeTriangleMesher implements TriangleMesher {
             }
 
             String switches = buildSwitches(input);
+            int status;
             synchronized (LOCK) {
-                TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
+                status = TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
+            }
+            if (status != TriangleLibrary.TRIANGLE_OK) {
+                /* Triangle has freed what it allocated and left out untouched. */
+                throw FailureCapture.annotate(input, new IllegalStateException(
+                        "native Triangle failed: " + TriangleLibrary.INSTANCE.tristrerror(status)
+                                + " (status " + status + ", switches " + switches + ")"));
             }
 
             TriangleMesherOutput result = readOutput(out);

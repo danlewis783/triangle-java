@@ -9,6 +9,7 @@ import com.example.placeholder.triangle.contract.MeshValidator;
 import com.example.placeholder.triangle.contract.ScenarioFixtures;
 import com.example.placeholder.triangle.contract.ScenarioFixtures.Scenario;
 import com.example.placeholder.triangle.io.TriangleJson;
+import com.sun.jna.Memory;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
@@ -71,5 +73,25 @@ class NativeTriangleMesherTest {
         }
         assertThat(tests).as("regression fixtures found").isNotEmpty();
         return tests;
+    }
+
+    @Test
+    void bindingReportsAnErrorStatusInsteadOfEndingTheProcess() {
+        /* InputValidator rejects duplicate points before they reach the native
+           library, so call the binding directly: three points in one place. */
+        double[] points = {1, 1, 1, 1, 1, 1};
+        try (Memory pointlist = new Memory((long) points.length * Double.BYTES)) {
+            pointlist.write(0, points, 0, points.length);
+            TriangulateIO in = new TriangulateIO();
+            in.pointlist = pointlist;
+            in.numberofpoints = 3;
+            TriangulateIO out = new TriangulateIO();
+
+            int status = TriangleLibrary.INSTANCE.triangulate("zQ", in, out, null);
+
+            assertThat(status).as("TRIANGLE_EIDENTICAL from triangle.h").isEqualTo(8);
+            assertThat(TriangleLibrary.INSTANCE.tristrerror(status)).contains("same location");
+            assertThat(out.trianglelist).as("output left as it was").isNull();
+        }
     }
 }

@@ -1,25 +1,25 @@
 # Native Triangle library (Windows x86-64)
 
-`triangle.dll` is Jonathan Shewchuk's Triangle (pristine upstream source,
-v1.6) compiled as a shared library. JNA loads it from this classpath location
-(`/win32-x86-64/triangle.dll`) for `NativeTriangleMesher`.
+`triangle.dll` is the reduced, library-only build of Jonathan Shewchuk's
+Triangle 1.6 from the `light` branch of the triangle repository. JNA loads it
+from this classpath location (`/win32-x86-64/triangle.dll`) for
+`NativeTriangleMesher`.
 
 ## Provenance
 
-- repo: `triangle`, branch `minimum-triangle-mods` (unmodified upstream
-  `triangle.c`/`triangle.h` apart from the Win64 `uintptr_t` pointer-cast fix)
-- build (LLVM-MinGW on `PATH`, from `C:\dev\triangle`):
+- repo: `triangle`, branch `light`. Its `README` lists what was removed and
+  changed; each change is marked MODIFICATION in `triangle.c`.
+- build: MSBuild with the MSVC toolchain, as `README-WINDOWS.md` in that repo
+  describes. From the repository root, in a Developer PowerShell:
 
   ```powershell
-  mingw32-make shared
+  msbuild test\test.proj -p:Configuration=Release
   ```
 
-  which runs `cc -O2 -DCPU86 -DNO_TIMER -DTRILIBRARY -shared
-  -Wl,--export-all-symbols -o triangle.dll triangle.c`. `-DTRILIBRARY` is
-  required with the pristine source: it compiles the callable `triangulate()`
-  entry point instead of the standalone `main()`. See `README-WINDOWS.md` in
-  the triangle repo for details.
-- exports used: `triangulate`, `trifree`
+  which builds the library, runs its tests, and leaves the DLL at
+  `build\Release\triangle.dll`. It links the Microsoft runtime statically, so
+  it needs no Visual C++ redistributable.
+- exports: `triangulate` (returns a status code), `trifree`, `tristrerror`
 
 Rebuild and re-copy if `triangle.c` changes. For other platforms, build the
 corresponding shared library (`.so` / `.dylib`) and place it under the matching

@@ -55,8 +55,9 @@ free, then you are not required to make any arrangement with me.)
 
 The bundled `triangle.dll` is built from a **modified, reduced** copy of
 Triangle (library-only; many unused features removed). The full modification
-notice and the modified source live in the companion C reference repository;
-see its `README` ("MODIFICATION NOTICE") and `README-WINDOWS.md`. The bundled
+notice and the modified source live on the `light` branch of the companion C
+reference repository; see its `README` ("MODIFICATION NOTICE") and
+`README-WINDOWS.md`. The bundled
 binary is provided free of charge for non-commercial use.
 
 More about Triangle: <https://www.cs.cmu.edu/~quake/triangle.html>
