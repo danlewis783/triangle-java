@@ -2,7 +2,7 @@ package com.example.placeholder.triangle;
 
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Input to {@link TriangleMesher}: a planar straight-line graph plus options.
@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * derives every count from what was added, so the count/array mismatches the
  * input contract rejects cannot be constructed.
  */
-@SuppressWarnings("NullAway.Init")   // mutable bag: the caller populates the fields
+@SuppressWarnings("NotNullFieldNotInitialized")   // IntelliJ; mutable bag: the caller populates the fields
 public final class TriangleMesherInput {
 
     /** Point coordinates, interleaved: {@code x0,y0,x1,y1,...} (length 2*N). */

@@ -3,7 +3,7 @@ package com.example.placeholder.triangle.io;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import java.util.ArrayList;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Versioned JSON document for a mesher input fixture or captured case.

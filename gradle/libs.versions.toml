@@ -4,27 +4,23 @@
 assertj = "3.27.7"
 jna = "5.17.0"
 junit-jupiter = "5.14.4"
-jspecify = "1.0.0"
+jetbrains-annotations = "26.1.0"
 logback = "1.5.32"
 slf4j = "2.0.18"
 jackson = "2.18.2"
 #jackson = "2.15.2"
-errorprone = "2.51.0"
 fastutil = "8.5.16"
-nullaway = "0.14.2"
 guava = "33.6.0-jre"
 jmh = "1.37"
 
 [libraries]
 assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
-jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
-errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
 fastutil-core = { module = "it.unimi.dsi:fastutil-core", version.ref = "fastutil" }
-nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 jmh-core = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
 jmh-generator-annprocess = { module = "org.openjdk.jmh:jmh-generator-annprocess", version.ref = "jmh" }

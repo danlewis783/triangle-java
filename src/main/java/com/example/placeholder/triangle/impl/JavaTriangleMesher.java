@@ -7,7 +7,7 @@ import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.contract.InputValidator;
 
 import it.unimi.dsi.fastutil.ints.IntList;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Collections;

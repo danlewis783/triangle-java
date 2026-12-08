@@ -1,7 +1,7 @@
 package com.example.placeholder.triangle;
 
 import com.google.common.collect.ImmutableList;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 

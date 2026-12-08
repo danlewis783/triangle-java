@@ -1,9 +1,5 @@
-import net.ltgt.gradle.errorprone.CheckSeverity
-import net.ltgt.gradle.errorprone.errorprone
-
 plugins {
     java
-    id("net.ltgt.errorprone") version "5.1.1"
 }
 
 repositories {
@@ -22,7 +18,8 @@ sourceSets {
 dependencies {
     implementation(libs.jna)
     implementation(libs.jackson.databind)
-    implementation(libs.jspecify)
+    // Nullability annotations (class-retention) are needed only to compile.
+    compileOnly(libs.jetbrains.annotations)
     implementation(libs.guava)
     implementation(libs.fastutil.core)
     testImplementation(libs.assertj)
@@ -30,17 +27,13 @@ dependencies {
     "benchImplementation"(sourceSets.main.get().output)
     "benchImplementation"(libs.jna)
     "benchImplementation"(libs.jackson.databind)
-    "benchImplementation"(libs.jspecify)
+    "benchCompileOnly"(libs.jetbrains.annotations)
     "benchImplementation"(libs.guava)
     "benchImplementation"(libs.fastutil.core)
     // JMH: core annotations/runner on the bench classpath, generator as the
     // annotation processor (emits the BenchmarkList + generated harness classes).
     "benchImplementation"(libs.jmh.core)
     "benchAnnotationProcessor"(libs.jmh.generator.annprocess)
-
-    // Null-checking: NullAway runs as an Error Prone plugin (enabled on main only).
-    errorprone(libs.errorprone.core)
-    errorprone(libs.nullaway)
 }
 
 testing {
@@ -116,28 +109,14 @@ tasks.register<JavaExec>("jmh") {
 }
 
 java {
-    // Compile with 25 (Error Prone needs a >=21 compiler to run) but keep
-    // emitting Java 8 bytecode via release below, so the artifact stays Java 8.
+    // Compile and test with 25, but emit Java 8 bytecode via release below, so
+    // the artifact stays Java 8. The bench, profile, and jmh tasks run on 8.
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
-// Error Prone's default checks run on every source set. NullAway is off here and
-// enabled for main below.
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(8)
     options.compilerArgs.add("-Xlint:-options")   // JDK 25 flags release 8 as obsolete
-    options.errorprone {
-        disable("NullAway")
-        excludedPaths.set(".*[/\\\\]build[/\\\\]generated[/\\\\].*")   // JMH harness code
-    }
-}
-
-// NullAway over the project's packages, main sources only - a nullness audit.
-tasks.named<JavaCompile>("compileJava") {
-    options.errorprone {
-        check("NullAway", CheckSeverity.ERROR)
-        option("NullAway:AnnotatedPackages", "com.example.placeholder.triangle")
-    }
 }

@@ -1,4 +1,4 @@
-@NullMarked
+@NotNullByDefault
 package com.example.placeholder.triangle.contract;
 
-import org.jspecify.annotations.NullMarked;
+import org.jetbrains.annotations.NotNullByDefault;

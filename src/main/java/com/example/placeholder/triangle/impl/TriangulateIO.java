@@ -2,7 +2,7 @@ package com.example.placeholder.triangle.impl;
 
 import com.sun.jna.Pointer;
 import com.sun.jna.Structure;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * JNA mapping of C {@code struct triangulateio} (triangle.h). The field order

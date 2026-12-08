@@ -3,7 +3,7 @@ package com.example.placeholder.triangle.impl;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * JNA binding to the native Triangle shared library ({@code triangle.dll} /
