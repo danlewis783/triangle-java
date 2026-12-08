@@ -13,11 +13,13 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The Java port of Triangle against native Triangle (the bundled light build, through JNA): for every case, the same
@@ -33,6 +35,19 @@ class ExactMatchTest {
 
     @TestFactory
     List<DynamicTest> portMatchesNativeTriangle() {
+        return tests(false);
+    }
+
+    /**
+     * The same cases with the port dividing even the smallest inputs among several threads, the number varying from
+     * case to case. The result must not depend on it.
+     */
+    @TestFactory
+    List<DynamicTest> portMatchesNativeTriangleOnSeveralThreads() {
+        return tests(true);
+    }
+
+    private static List<DynamicTest> tests(boolean threaded) {
         String filter = System.getProperty("triangle.exact.filter", "");
         Map<String, List<Case>> groups = new LinkedHashMap<>();
         for (Case c : ExactCases.all()) {
@@ -40,39 +55,69 @@ class ExactMatchTest {
                 groups.computeIfAbsent(c.group, g -> new ArrayList<>()).add(c);
             }
         }
+        int[] threads = {2, 3, 5, 16};
         List<DynamicTest> tests = new ArrayList<>();
         for (Map.Entry<String, List<Case>> group : groups.entrySet()) {
             tests.add(dynamicTest(group.getKey(), () -> {
-                List<String> failures = new ArrayList<>();
-                int failed = 0;
-                for (Case c : group.getValue()) {
-                    List<String> problems = compare(c);
-                    if (!problems.isEmpty()) {
-                        failed++;
-                        if (failures.size() < REPORTED) {
-                            failures.add(c.name + ": " + String.join("; ", problems));
+                AtomicInteger grain = grain();
+                int saved = grain.get();
+                if (threaded) {
+                    grain.set(4);
+                }
+                try {
+                    List<String> failures = new ArrayList<>();
+                    int failed = 0;
+                    int ran = 0;
+                    for (Case c : group.getValue()) {
+                        ran++;
+                        /* T is the port's own switch; native Triangle ignores it. */
+                        String extra = threaded ? "T" + threads[ran % threads.length] : "";
+                        List<String> problems = compare(c, c.switches + extra);
+                        if (!problems.isEmpty()) {
+                            failed++;
+                            if (failures.size() < REPORTED) {
+                                failures.add(c.name + extra + ": " + String.join("; ", problems));
+                            }
                         }
                     }
+                    assertThat(failures)
+                            .as("%d of %d cases differ; the first %d", failed, group.getValue().size(), REPORTED)
+                            .isEmpty();
+                } finally {
+                    grain.set(saved);
                 }
-                assertThat(failures)
-                        .as("%d of %d cases differ; the first %d", failed, group.getValue().size(), REPORTED)
-                        .isEmpty();
             }));
         }
         return tests;
     }
 
-    /** The differences between the port's result for the case and native Triangle's. */
+    /** The port's threshold for dividing work among threads. */
+    private static AtomicInteger grain() throws ReflectiveOperationException {
+        Field field = Class.forName("com.example.placeholder.triangle.impl.java.DivConq").getDeclaredField("GRAIN");
+        field.setAccessible(true);
+        return (AtomicInteger) field.get(null);
+    }
+
     static List<String> compare(Case c) {
+        return compare(c, c.switches);
+    }
+    /** The differences between the port's result for the case and native Triangle's. */
+    static List<String> compare(Case c, String portSwitches) {
         List<String> problems = new ArrayList<>();
         Result reference = Reference.triangulate(c.switches, c.input);
         Result port;
         try {
-            port = new Result(0, Triangle.triangulate(c.switches, c.input));
+            port = new Result(0, Triangle.triangulate(portSwitches, c.input));
         } catch (TriangleException e) {
             port = new Result(e.code(), null);
         } catch (RuntimeException | StackOverflowError e) {
-            problems.add("port threw " + e);
+            StringBuilder where = new StringBuilder("port threw ").append(e);
+            StackTraceElement[] trace = e.getStackTrace();
+            for (int i = 0; i < Math.min(4, trace.length); i++) {
+                where.append(i == 0 ? " at " : " < ").append(trace[i].getMethodName())
+                        .append(':').append(trace[i].getLineNumber());
+            }
+            problems.add(where.toString());
             return problems;
         }
         if (port.status != reference.status) {

@@ -474,30 +474,44 @@ final class Mesh {
      * Make room for the mesh to grow to this many triangles and vertices without its arrays being copied. Nothing
      * depends on the room being there.
      */
-    void reserve(int triangleCount, int vertexCount) {
-        ensureTriangleSlots(triangleCount + triangles.base());
-        ensureVertexSlots(vertexCount);
+    void reserve(long triangleCount, long vertexCount) {
+        /* Java fills what it allocates, so the room is real memory, unlike the Rust port's reservation; a guess too
+        large to have is skipped, and the arrays grow as they are used. */
+        long slots = Math.min(triangleCount + triangles.base(), 1L << 29);
+        long vertexSlots = Math.min(vertexCount, 1L << 26);
+        try {
+            ensureTriangleSlots((int) slots);
+            ensureVertexSlots((int) vertexSlots);
+        } catch (OutOfMemoryError e) {
+            /* Each array is checked on its own when it is next needed. */
+        }
     }
 
+    /* Each array is checked on its own, so that one left short by an allocation that failed is grown later. */
     private void ensureTriangleSlots(int slots) {
-        if (TRI_STRIDE * slots > tri.length) {
-            tri = grow(tri, TRI_STRIDE * slots);
-            trisubsegs = grow(trisubsegs, 3 * slots);
-            if (vararea) {
-                triareas = grow(triareas, slots);
-            }
-            triattribs = grow(triattribs, attribstride * slots);
+        tri = grow(tri, need(TRI_STRIDE, slots));
+        trisubsegs = grow(trisubsegs, need(3, slots));
+        if (vararea) {
+            triareas = grow(triareas, slots);
         }
+        triattribs = grow(triattribs, need(attribstride, slots));
     }
 
     private void ensureVertexSlots(int slots) {
-        if (slots > vmark.length) {
-            coords = grow(coords, 2 * slots);
-            vattribs = grow(vattribs, nextras * slots);
-            vmark = grow(vmark, slots);
-            vtype = grow(vtype, slots);
-            vtri = grow(vtri, slots);
+        coords = grow(coords, need(2, slots));
+        vattribs = grow(vattribs, need(nextras, slots));
+        vmark = grow(vmark, slots);
+        vtype = grow(vtype, slots);
+        vtri = grow(vtri, slots);
+    }
+
+    /** {@code stride * slots}, which must fit in an array. */
+    private static int need(int stride, int slots) {
+        long n = (long) stride * slots;
+        if (n > Integer.MAX_VALUE - 8) {
+            throw new OutOfMemoryError("the mesh is too large for a Java array");
         }
+        return (int) n;
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -736,11 +750,9 @@ final class Mesh {
         if (s >= 1 << 29) {
             throw new IllegalStateException("the mesh has too many subsegments");
         }
-        if (s >= smark.length) {
-            sub = grow(sub, SUB_STRIDE * (s + 1));
-            smark = grow(smark, s + 1);
-            sdead = grow(sdead, s + 1);
-        }
+        sub = grow(sub, need(SUB_STRIDE, s + 1));
+        smark = grow(smark, s + 1);
+        sdead = grow(sdead, s + 1);
         int at = SUB_STRIDE * s;
         sub[at] = 0;
         sub[at + 1] = 0;
