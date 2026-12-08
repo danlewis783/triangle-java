@@ -300,8 +300,8 @@ public final class MeshValidator {
     }
 
     /**
-     * The Miller-Pav-Walkington exemption to the quality bound (triangle.c:4084; {@code
-     * JavaTriangleMesher.unsplittable}): a below-bound triangle is acceptable when its shortest edge spans two
+     * The Miller-Pav-Walkington exemption to the quality bound (triangle.c:4084; {@code QualityTest.testtriangle} in
+     * the Java port): a below-bound triangle is acceptable when its shortest edge spans two
      * <em>distinct</em> input segments meeting at a join vertex, with both endpoints in the segments' interiors
      * equidistant from the join (a concentric shell around the join). Such a triangle is wedged in an input angle that
      * no amount of Delaunay refinement can improve, and both the JNA and the Java mesher deliberately leave exactly

@@ -34,18 +34,12 @@ testing {
     suites {
         named<JvmTestSuite>("test") {
             useJUnitJupiter(libs.versions.junit.jupiter.get())
-            targets.all {
-                testTask.configure {
-                    // ExactMatchTest runs in exactTest while the port of Triangle is being completed.
-                    (options as JUnitPlatformOptions).excludeTags("exact")
-                }
-            }
         }
     }
 }
 
-// Compares the Java port of Triangle with native Triangle, bit for bit. -PexactFilter=<text> runs only the cases
-// whose name contains the text.
+// Runs only ExactMatchTest, which test runs with the rest: the Java port of Triangle against native Triangle, bit for
+// bit. -PexactFilter=<text> runs only the cases whose name contains the text.
 tasks.register<Test>("exactTest") {
     group = "verification"
     description = "Compares the Java port of Triangle with native Triangle, bit for bit."
