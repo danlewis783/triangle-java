@@ -49,7 +49,6 @@ testing {
 // against a temp directory to test the capture itself.
 tasks.withType<Test>().configureEach {
     systemProperty("triangle.captureFailures", "false")
-    jvmArgs("--enable-native-access=ALL-UNNAMED")   // JNA's System.load, JDK 22+
 }
 
 tasks.register<JavaExec>("bench") {
@@ -57,11 +56,6 @@ tasks.register<JavaExec>("bench") {
     description = "Runs the mesher micro-benchmark (Java vs native)."
     mainClass.set("com.example.placeholder.triangle.bench.MesherBenchmark")
     classpath = sourceSets["bench"].runtimeClasspath
-    javaLauncher.set(
-        javaToolchains.launcherFor {
-            languageVersion.set(JavaLanguageVersion.of(8))
-        }
-    )
 }
 
 // Profiles the pure-Java mesher under Java Flight Recorder on the Java 8
@@ -74,11 +68,6 @@ tasks.register<JavaExec>("profile") {
     description = "Runs the java-mesher profiling loop under JFR (Java 8)."
     mainClass.set("com.example.placeholder.triangle.bench.ProfileDriver")
     classpath = sourceSets["bench"].runtimeClasspath
-    javaLauncher.set(
-        javaToolchains.launcherFor {
-            languageVersion.set(JavaLanguageVersion.of(8))
-        }
-    )
     doFirst {
         val scenario = args?.firstOrNull() ?: "ref-rings-q33"
         mkdir(layout.buildDirectory.dir("jfr"))
@@ -91,9 +80,9 @@ tasks.register<JavaExec>("profile") {
 }
 
 // Statistically rigorous benchmarks via JMH (proper warmup, forks, variance).
-// The forked measurement JVM inherits this launcher, so we measure on Java 8 to
-// match the shipped artifact and the `bench` task above; bump the version here to
-// measure on a newer JVM instead. Pass JMH args through, e.g.:
+// The forked measurement JVM inherits this task's launcher, so it measures on
+// the Java 8 toolchain, like the shipped artifact and the `bench` task above; set
+// javaLauncher here to measure on a newer JVM instead. Pass JMH args through, e.g.:
 //   ./gradlew jmh --args="qual -f 1 -prof gc"
 //   ./gradlew jmh --args="-rf json -rff build/jmh.json"
 tasks.register<JavaExec>("jmh") {
@@ -101,22 +90,11 @@ tasks.register<JavaExec>("jmh") {
     description = "Runs the JMH mesher benchmarks (Java vs native, size sweep)."
     mainClass.set("org.openjdk.jmh.Main")
     classpath = sourceSets["bench"].runtimeClasspath
-    javaLauncher.set(
-        javaToolchains.launcherFor {
-            languageVersion.set(JavaLanguageVersion.of(8))
-        }
-    )
 }
 
 java {
-    // Compile and test with 25, but emit Java 8 bytecode via release below, so
-    // the artifact stays Java 8. The bench, profile, and jmh tasks run on 8.
+    // The artifact targets Java 8, so compile, test, and run everything on 8.
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(25))
+        languageVersion.set(JavaLanguageVersion.of(8))
     }
-}
-
-tasks.withType<JavaCompile>().configureEach {
-    options.release.set(8)
-    options.compilerArgs.add("-Xlint:-options")   // JDK 25 flags release 8 as obsolete
 }
