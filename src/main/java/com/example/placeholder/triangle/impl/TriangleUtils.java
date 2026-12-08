@@ -8,8 +8,8 @@ import java.util.Arrays;
  * Emits a triangle arena into the flat public output form: drops dead slots and remaps every neighbour id from slot
  * indexing to the compacted output indexing. The shared output tail of both the constrained-Delaunay build ({@link
  * CdtResult#toOutput}) and the refinement mesh ({@code IncrementalCdt.toOutput}).
- *
- * <p>A dead slot's remap entry stays -1, so a neighbour that points at one - a carved-away slot in the build, never a
+ * <p>
+ * A dead slot's remap entry stays -1, so a neighbour that points at one - a carved-away slot in the build, never a
  * live triangle's neighbour in refinement - collapses to a boundary (-1) for free, which is why both callers can share
  * this.
  */

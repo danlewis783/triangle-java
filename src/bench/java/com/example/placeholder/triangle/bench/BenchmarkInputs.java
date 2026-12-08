@@ -16,8 +16,8 @@ import java.util.stream.Stream;
 
 /**
  * Loads benchmark mesher inputs from JSON files.
- *
- * <p>Each file is expected to be a versioned `triangle-mesher-input` document. The benchmark name comes from the
+ * <p>
+ * Each file is expected to be a versioned `triangle-mesher-input` document. The benchmark name comes from the
  * document `name` when present, otherwise from the file name without the `.json` suffix.
  */
 public final class BenchmarkInputs {

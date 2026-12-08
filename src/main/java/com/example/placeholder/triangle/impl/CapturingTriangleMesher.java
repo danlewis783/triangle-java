@@ -14,8 +14,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Decorator that captures mesher inputs and outputs as JSON when enabled by system property.
- *
- * <p>Enable with `-Dtriangle.captureCases=true`. The capture directory is taken from `-Dtriangle.captureDir=...`; if
+ * <p>
+ * Enable with `-Dtriangle.captureCases=true`. The capture directory is taken from `-Dtriangle.captureDir=...`; if
  * absent, a directory under `java.io.tmpdir` is used. Each call writes a base-name-matched pair: the input before
  * meshing (so a crash still leaves the repro on disk) and the output once the delegate returns, so a failed mesh leaves
  * an input dump with no output counterpart.

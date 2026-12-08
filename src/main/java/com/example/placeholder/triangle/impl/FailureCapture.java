@@ -19,8 +19,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * failure capture is <b>on by default</b> and disabled with {@code -Dtriangle.captureFailures=false}. The capture
  * directory is shared with the capture-all decorator ({@code -Dtriangle.captureDir}, defaulting under {@code
  * java.io.tmpdir}).
- *
- * <p>A capture failure (unwritable directory, disk full) never masks the original exception: the note then records why
+ * <p>
+ * A capture failure (unwritable directory, disk full) never masks the original exception: the note then records why
  * the capture is missing instead.
  */
 public final class FailureCapture {

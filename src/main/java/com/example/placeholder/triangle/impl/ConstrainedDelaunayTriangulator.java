@@ -16,7 +16,6 @@ import java.util.List;
 
 /**
  * Constrained Delaunay triangulation of a PSLG with holes and regions (phase 2 of the port). Pipeline:
- *
  * <ol>
  *   <li>split any crossing input segments at their intersection (a new vertex);
  *   <li>Delaunay-triangulate all points ({@link DelaunayTriangulator});
@@ -25,7 +24,6 @@ import java.util.List;
  *   <li>carve: flood from outside (across non-segment hull edges) and from each hole point, removing reached triangles;
  *   <li>attribute: flood from each region seed across non-segment edges.
  * </ol>
- *
  * Steps 3-6 run on a {@link CdtMesh} - a triangle arena with maintained neighbour links - so segment recovery walks the
  * segment's channel locally and every flip is O(1), rather than rebuilding a global edge map and shifting a list per
  * flip (the previous O(T^2) recovery/restoration). All geometric tests use the robust {@link Geometry}. Refinement
@@ -68,8 +66,8 @@ public final class ConstrainedDelaunayTriangulator {
 
     /**
      * Planar Straight-Line Graph (PSLG) — the normalized input representation used by Triangle and this port.
-     *
-     * <p>A PSLG is a 2-D graph whose edges are straight line segments that meet only at shared endpoints (no crossings
+     * <p>
+     * A PSLG is a 2-D graph whose edges are straight line segments that meet only at shared endpoints (no crossings
      * in the interior). It captures the vertex set and the boundary/constraint segments that the triangulation must
      * respect. This internal record holds the post-intersection-split form produced by {@link #splitIntersections}.
      */

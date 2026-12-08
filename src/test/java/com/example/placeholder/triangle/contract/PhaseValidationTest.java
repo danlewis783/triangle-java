@@ -16,14 +16,12 @@ import java.util.List;
 /**
  * Validates Triangle's mesh at each intermediate PHASE against the contract invariants appropriate to that phase,
  * proving the phase-by-phase acceptance harness the pure-Java port will use as it implements each phase:
- *
  * <ul>
  *   <li><b>delaunay</b> - the Delaunay triangulation of the input points (no segments): with an empty input, {@link
  *       MeshValidator} requires global empty-circumcircle (no segment exemptions) and a valid mesh.
  *   <li><b>cdt</b> - constrained Delaunay with holes carved and regions attributed but no refinement: the full input
  *       with the quality bound cleared, so segments/holes/regions are checked but not angle quality.
  * </ul>
- *
  * The reference meshes come from the C phase_runner; they are validated structurally, not matched byte-for-byte, since
  * a port may produce a different valid mesh at each phase.
  */

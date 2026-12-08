@@ -15,9 +15,8 @@ import java.util.Set;
  * Checks that a mesh satisfies the structural contract the consumer depends on - not byte-for-byte identity with any
  * particular triangulator. This is the acceptance bar for any {@link com.example.placeholder.triangle.TriangleMesher}
  * implementation: produce <em>a</em> valid mesh meeting these invariants.
- *
- * <p>Invariants:
- *
+ * <p>
+ * Invariants:
  * <ol>
  *   <li>topological validity - manifold mesh, non-degenerate triangles with consistent orientation, indices in range;
  *   <li>neighbour-slot semantics - {@code neighbor[i][j]} is across the edge opposite corner {@code j}; adjacency
@@ -30,8 +29,7 @@ import java.util.Set;
  *       a join of two input segments (the Miller-Pav-Walkington rule): an input angle smaller than the bound cannot be
  *       refined away, and both meshers deliberately leave exactly those triangles.
  * </ol>
- *
- * <p>Geometry uses the robust {@link Predicates}, so the checks themselves are exact. Dual-use: the
+ * Geometry uses the robust {@link Predicates}, so the checks themselves are exact. Dual-use: the
  * validating/differential decorators call this at runtime; the tests call it as the acceptance oracle.
  */
 public final class MeshValidator {

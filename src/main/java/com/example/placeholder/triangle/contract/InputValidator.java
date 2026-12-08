@@ -12,7 +12,6 @@ import java.util.List;
  * Structural validation of a {@link TriangleMesherInput} - the input-side counterpart of {@link MeshValidator}, run
  * <em>before</em> meshing so a malformed DTO fails fast with a named violation instead of surfacing as deep geometric
  * confusion (or, with the native mesher, a process abort). Checks are purely structural and cheap relative to meshing:
- *
  * <ol>
  *   <li>counts agree with array lengths, and no count is negative;
  *   <li>every coordinate is finite;
@@ -20,7 +19,6 @@ import java.util.List;
  *   <li>segment endpoints are in range, no segment joins a vertex to itself, and no two segments join the same pair;
  *   <li>the quality bound, if any, is satisfiable (&lt; 60&deg;).
  * </ol>
- *
  * Geometric well-formedness beyond this (e.g. how segments may touch) is the mesher's job; the T-junction and crossing
  * handling in the pipeline copes with vertices on segments and crossing segments by design.
  */

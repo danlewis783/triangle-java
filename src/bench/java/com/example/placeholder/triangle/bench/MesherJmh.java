@@ -24,10 +24,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * JMH benchmark of the pure-Java mesher against the native (JNA) one across a size sweep, with proper warmup, JVM forks
  * and variance - the statistically rigorous companion to the rough wall-clock {@link MesherBenchmark}.
- *
- * <p>The {@code scenario} sweep spans the distinct cost regimes so each shows as its own curve rather than a single
+ * <p>
+ * The {@code scenario} sweep spans the distinct cost regimes so each shows as its own curve rather than a single
  * small-mesh point:
- *
  * <ul>
  *   <li>{@code cdt-*k}: construction only (Delaunay + constrained recovery, no refinement) at growing random-point
  *       counts;
@@ -43,7 +42,6 @@ import java.util.concurrent.TimeUnit;
  *       256-gon circle (nearly cocircular boundary), and {@code ref-rings-q33} two circles 0.01 apart (a thin annulus
  *       whose segment-split cascade is the encroachment stress case).
  * </ul>
- *
  * Run all of it with {@code ./gradlew jmh}, or filter and tune, e.g. {@code ./gradlew jmh --args="qual -f 1 -prof gc"}.
  * The forked JVM is Java 8 (the artifact target); see the {@code jmh} task to measure on a newer one.
  */

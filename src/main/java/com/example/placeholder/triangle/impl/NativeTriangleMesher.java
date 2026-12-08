@@ -14,15 +14,15 @@ import java.util.List;
 
 /**
  * {@link TriangleMesher} backed by the native Triangle library via JNA.
- *
- * <p>Marshals the input arrays into native memory, calls {@code triangulate()} with switches derived from the input,
+ * <p>
+ * Marshals the input arrays into native memory, calls {@code triangulate()} with switches derived from the input,
  * copies the output mesh back into a {@link TriangleMesherOutput}, and frees the arrays Triangle allocated.
- *
- * <p>The input is checked with {@link InputValidator} first. If Triangle still reports an error, it has freed its own
+ * <p>
+ * The input is checked with {@link InputValidator} first. If Triangle still reports an error, it has freed its own
  * allocations, and this throws an {@link IllegalStateException} carrying Triangle's description, annotated with the
  * captured input by {@link FailureCapture}.
- *
- * <p>Several threads may mesh at once: the light build of Triangle keeps no global state (its random seed lives in each
+ * <p>
+ * Several threads may mesh at once: the light build of Triangle keeps no global state (its random seed lives in each
  * call's mesh), and each call here uses its own native memory.
  */
 public final class NativeTriangleMesher implements TriangleMesher {

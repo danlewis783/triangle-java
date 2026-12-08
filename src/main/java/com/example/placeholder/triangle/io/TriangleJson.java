@@ -13,8 +13,8 @@ import java.nio.file.Path;
 
 /**
  * JSON reader/writer for benchmark fixtures and captured cases.
- *
- * <p>The on-disk format is a versioned document wrapper around `TriangleMesherInput` or `TriangleMesherOutput`, not raw
+ * <p>
+ * The on-disk format is a versioned document wrapper around `TriangleMesherInput` or `TriangleMesherOutput`, not raw
  * Java serialization. Reads validate the document type, version, and DTO array/count consistency before returning the
  * payload object.
  */

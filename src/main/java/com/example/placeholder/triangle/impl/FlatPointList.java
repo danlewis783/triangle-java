@@ -7,8 +7,8 @@ import java.util.Arrays;
  * 2i}/{@code 2i+1}) - the representation every hot geometric test wants, one array read instead of an object
  * dereference plus two field loads per corner. This is the mesher's internal vertex form; conversion to and from the
  * public DTO's interleaved arrays happens only at phase boundaries ({@link #copyOf} in, {@link #toArray} out).
- *
- * <p>As immutable as meshing allows: a coordinate is never modified once added (refinement only <em>appends</em>
+ * <p>
+ * As immutable as meshing allows: a coordinate is never modified once added (refinement only <em>appends</em>
  * Steiner vertices), and the backing array is never handed out.
  */
 final class FlatPointList {

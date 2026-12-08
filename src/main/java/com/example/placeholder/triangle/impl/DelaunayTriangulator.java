@@ -11,15 +11,15 @@ import java.util.List;
 /**
  * Delaunay triangulation of a point set by incremental Bowyer-Watson insertion with maintained adjacency, walking point
  * location, and Hilbert-curve insertion order - O(n log n) expected rather than the naive O(n^2).
- *
- * <p>Phase 1 of the pure-Java port. Each point's cavity (the triangles whose circumcircle contains it) is found by
+ * <p>
+ * Phase 1 of the pure-Java port. Each point's cavity (the triangles whose circumcircle contains it) is found by
  * locating its containing triangle with a remembering walk from the previously inserted triangle, then flooding outward
  * across maintained neighbour links - O(cavity), never a scan of the whole mesh (the original simple version was
  * O(n^2)). Inserting the points in Hilbert-curve order keeps consecutive points spatially close, so each walk is short.
  * The robust {@link Geometry} predicates make the incircle and orientation tests exact, so the result is a genuine
  * Delaunay triangulation.
- *
- * <p>Triangles are returned counterclockwise as {@link Corners} - the construction-phase corner triples the consumer
+ * <p>
+ * Triangles are returned counterclockwise as {@link Corners} - the construction-phase corner triples the consumer
  * ({@link ConstrainedDelaunayTriangulator}) recovers constraints into. Adjacency is maintained internally only to drive
  * the local cavity walk; the result hands back just the corners.
  */

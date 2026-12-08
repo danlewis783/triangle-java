@@ -7,12 +7,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Input to {@link TriangleMesher}: a planar straight-line graph plus options.
- *
- * <p>Plain-data fields (interleaved primitive arrays) so this type is both the natural Java model and a clean
+ * <p>
+ * Plain-data fields (interleaved primitive arrays) so this type is both the natural Java model and a clean
  * marshalling boundary for the native adapter. Coordinate arrays are interleaved {@code x0,y0,x1,y1,...}; index arrays
  * are zero-based into the point list.
- *
- * <p>Prefer {@link #builder()} over populating the fields by hand: the builder derives every count from what was added,
+ * <p>
+ * Prefer {@link #builder()} over populating the fields by hand: the builder derives every count from what was added,
  * so the count/array mismatches the input contract rejects cannot be constructed.
  */
 @SuppressWarnings("NotNullFieldNotInitialized") // IntelliJ; mutable bag: the caller populates the fields
@@ -52,7 +52,6 @@ public final class TriangleMesherInput {
      * Fluent construction of a {@link TriangleMesherInput} without hand-packing parallel arrays: {@link #point} returns
      * the new point's index for wiring segments, and {@link #build} derives all counts. Quiet mode defaults to on (a
      * library should not print).
-     *
      * <pre>{@code
      * TriangleMesherInput.Builder b = TriangleMesherInput.builder();
      * int a = b.point(0, 0);

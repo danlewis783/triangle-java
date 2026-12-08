@@ -10,6 +10,7 @@ repositories {
 googleJavaFormat {
     style = "aosp"
     maxLineLength = 120
+    skipJavadocFormatting = true
 }
 
 // Benchmark code lives in its own source set (src/bench/java): it is not part

@@ -12,30 +12,22 @@ import java.util.List;
 
 /**
  * Micro-benchmark comparing the pure-Java mesher with the native (JNA) one.
- *
- * <p>Lives in the {@code bench} source set so it is excluded from the published jar and from the test run.
- *
- * <p>Run with no arguments to benchmark the default light synthetic suite:
- *
+ * <p>
+ * Lives in the {@code bench} source set so it is excluded from the published jar and from the test run.
+ * <p>
+ * Run with no arguments to benchmark the default light synthetic suite:
  * <pre>./gradlew bench</pre>
- *
- * <p>Pass {@code heavy} to run a heavier synthetic suite:
- *
+ * Pass {@code heavy} to run a heavier synthetic suite:
  * <pre>./gradlew bench --args="heavy"</pre>
- *
- * <p>Pass a directory containing JSON mesher-input documents to benchmark real-world cases:
- *
+ * Pass a directory containing JSON mesher-input documents to benchmark real-world cases:
  * <pre>./gradlew bench --args="src/bench/resources/inputs"</pre>
- *
- * <p>Input capture can be enabled with:
- *
+ * Input capture can be enabled with:
  * <pre>
  * ./gradlew bench ^
  *   -Dtriangle.captureCases=true ^
  *   -Dtriangle.captureDir=C:\temp\triangle-captures
  * </pre>
- *
- * <p>This is a rough wall-clock comparison, not a statistically rigorous benchmark (no JMH). The native time at small
+ * This is a rough wall-clock comparison, not a statistically rigorous benchmark (no JMH). The native time at small
  * sizes is dominated by JNA marshalling, not Triangle's compute.
  */
 public final class MesherBenchmark {
@@ -238,12 +230,12 @@ public final class MesherBenchmark {
 
     /**
      * Rectangle-with-hole synthetic case for medium-heavy development work.
-     *
-     * <p>The outer domain is a simple rectangle, and the hole is a regular polygon centred inside it. This gives a
+     * <p>
+     * The outer domain is a simple rectangle, and the hole is a regular polygon centred inside it. This gives a
      * controllable amount of boundary and hole complexity without the hundreds of points in the captured real-world
      * case.
-     *
-     * <p>A single region seed in the solid applies the area constraint to the remaining meshed domain outside the hole.
+     * <p>
+     * A single region seed in the solid applies the area constraint to the remaining meshed domain outside the hole.
      */
     private static TriangleMesherInput rectangleWithPolygonHole(int holeSides, double q, double maxArea) {
         if (holeSides < 3) {

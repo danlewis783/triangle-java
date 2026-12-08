@@ -10,8 +10,8 @@ import java.nio.file.Paths;
  * Profiling workload: loops the pure-Java {@link TriangleMesher} over one scenario so a profiler (JFR via the {@code
  * profile} Gradle task, or any attached sampler) sees nothing but the Java mesher - no native runs, no harness noise.
  * Scenario names match {@link MesherJmh}'s.
- *
- * <p>Usage: {@code ./gradlew profile --args="ref-rings-q33 30"} (scenario, seconds; both optional - defaults below).
+ * <p>
+ * Usage: {@code ./gradlew profile --args="ref-rings-q33 30"} (scenario, seconds; both optional - defaults below).
  * The recording lands in {@code build/jfr/<scenario>.jfr}.
  */
 public final class ProfileDriver {

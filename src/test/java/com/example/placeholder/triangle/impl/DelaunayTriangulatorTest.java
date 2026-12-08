@@ -20,8 +20,8 @@ import java.util.List;
  * Phase-1 port test: the pure-Java {@link DelaunayTriangulator}, run on each scenario's input points, must produce a
  * mesh that passes the same delaunay-phase contract Triangle's output meets (global empty-circumcircle, valid manifold,
  * neighbour-slot semantics) - validated with an empty input so MeshValidator requires global Delaunay.
- *
- * <p>The triangulator returns CCW {@link Corners}; this test derives the flat mesh (points plus adjacency) the {@link
+ * <p>
+ * The triangulator returns CCW {@link Corners}; this test derives the flat mesh (points plus adjacency) the {@link
  * MeshValidator} oracle expects, the same way the downstream pipeline derives its own.
  */
 class DelaunayTriangulatorTest {

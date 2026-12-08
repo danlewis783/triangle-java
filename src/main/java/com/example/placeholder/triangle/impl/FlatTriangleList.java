@@ -10,8 +10,8 @@ import java.util.Arrays;
  * parallel flat arrays. Corner {@code j}'s opposite edge is {@code (corner(j+1), corner(j+2))} and {@code neighbor(j)}
  * is the triangle across it - the indexing the cavity surgery walks. Dead slots are queued here and reused (LIFO), so
  * allocation and liveness discipline live in one place; scanning consumers skip slots where {@link #isLive} is false.
- *
- * <p>As immutable as mesh surgery allows: a slot's corners and attribute are fixed at {@link #alloc} (a flip or re-fan
+ * <p>
+ * As immutable as mesh surgery allows: a slot's corners and attribute are fixed at {@link #alloc} (a flip or re-fan
  * allocates new slots rather than editing corners), neighbour links are the one mutable facet (relinked locally as fans
  * replace cavities), and the backing arrays are never handed out.
  */

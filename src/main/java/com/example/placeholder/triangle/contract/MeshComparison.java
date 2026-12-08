@@ -10,8 +10,8 @@ import java.util.List;
 /**
  * Compares validated meshes using exact coordinates, independent of node, element, segment and corner ordering. Signed
  * zero coordinates are equivalent.
- *
- * <p>Distinct valid triangulations are reported as differences, including different diagonals or Steiner points.
+ * <p>
+ * Distinct valid triangulations are reported as differences, including different diagonals or Steiner points.
  * Validation and mesh equality are separate checks.
  */
 public final class MeshComparison {
