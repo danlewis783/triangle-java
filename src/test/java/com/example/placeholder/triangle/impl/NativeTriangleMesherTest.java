@@ -18,6 +18,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -73,6 +78,53 @@ class NativeTriangleMesherTest {
         }
         assertThat(tests).as("regression fixtures found").isNotEmpty();
         return tests;
+    }
+
+    @Test
+    void concurrentCallsGiveTheSameMeshesAsSequentialOnes() throws Exception {
+        /* The light build keeps no global state, so the adapter takes no lock.
+           Many threads meshing every scenario at once must each get exactly
+           the mesh a lone call gives. */
+        NativeTriangleMesher mesher = new NativeTriangleMesher();
+        List<Scenario> scenarios = ScenarioFixtures.all();
+        List<TriangleMesherOutput> expected = new ArrayList<>();
+        for (Scenario s : scenarios) {
+            expected.add(mesher.mesh(s.input));
+        }
+
+        int threads = 8;
+        int rounds = 25;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<List<TriangleMesherOutput>>> results = new ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    List<TriangleMesherOutput> outputs = new ArrayList<>();
+                    for (int r = 0; r < rounds; r++) {
+                        for (Scenario s : scenarios) {
+                            outputs.add(mesher.mesh(s.input));
+                        }
+                    }
+                    return outputs;
+                }));
+            }
+            start.countDown();
+
+            for (Future<List<TriangleMesherOutput>> result : results) {
+                List<TriangleMesherOutput> outputs = result.get(2, TimeUnit.MINUTES);
+                for (int i = 0; i < outputs.size(); i++) {
+                    Scenario s = scenarios.get(i % scenarios.size());
+                    assertThat(outputs.get(i))
+                            .as("concurrent mesh of %s", s.name)
+                            .usingRecursiveComparison()
+                            .isEqualTo(expected.get(i % scenarios.size()));
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

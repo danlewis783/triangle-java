@@ -22,12 +22,11 @@ import org.jspecify.annotations.Nullable;
  * {@link IllegalStateException} carrying Triangle's description, annotated with
  * the captured input by {@link FailureCapture}.
  * <p>
- * Calls are serialized. The light build of Triangle keeps no global state and
- * allows concurrent calls, so the lock is no longer required.
+ * Several threads may mesh at once: the light build of Triangle keeps no global
+ * state (its random seed lives in each call's mesh), and each call here uses
+ * its own native memory.
  */
 public final class NativeTriangleMesher implements TriangleMesher {
-
-    private static final Object LOCK = new Object();
 
     @Override
     public TriangleMesherOutput mesh(TriangleMesherInput input) {
@@ -62,10 +61,7 @@ public final class NativeTriangleMesher implements TriangleMesher {
             }
 
             String switches = buildSwitches(input);
-            int status;
-            synchronized (LOCK) {
-                status = TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
-            }
+            int status = TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
             if (status != TriangleLibrary.TRIANGLE_OK) {
                 /* Triangle has freed what it allocated and left out untouched. */
                 throw FailureCapture.annotate(input, new IllegalStateException(

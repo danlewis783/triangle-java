@@ -132,8 +132,8 @@ the triangle repository's `light` branch, whose `triangulate()` returns a status
 instead of ending the process. The adapter checks the input with
 `InputValidator` first; if Triangle still reports an error, it throws with
 Triangle's description (`tristrerror`) and captures the input like any other
-meshing failure. Calls are serialized, although the light build keeps no global
-state and allows concurrent calls.
+meshing failure. Several threads may mesh at once: the light build keeps no
+global state.
 
 ---
 
