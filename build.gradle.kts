@@ -84,12 +84,17 @@ tasks.register<JavaExec>("profile") {
 // the Java 8 toolchain, like the shipped artifact and the `bench` task above; set
 // javaLauncher here to measure on a newer JVM instead. Pass JMH args through, e.g.:
 //   ./gradlew jmh --args="qual -f 1 -prof gc"
-//   ./gradlew jmh --args="-rf json -rff build/jmh.json"
+// Besides the console output, the results are written as JSON to build/jmh.json.
 tasks.register<JavaExec>("jmh") {
     group = "verification"
     description = "Runs the JMH mesher benchmarks (Java, JNA, JNI, and SWIG; size sweep)."
     mainClass.set("org.openjdk.jmh.Main")
     classpath = sourceSets["bench"].runtimeClasspath
+    // An argument provider, not args(...): --args replaces args, but these come after it.
+    val results = layout.buildDirectory.file("jmh.json")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("-rf", "json", "-rff", results.get().asFile.path)
+    })
 }
 
 java {

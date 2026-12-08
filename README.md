@@ -270,7 +270,7 @@ to learn that prefix.
 ## Benchmarks
 
 `./gradlew jmh` runs the JMH benchmarks of the Java mesher and all three native
-bindings. `./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
+bindings, and writes the results to `build/jmh.json` as well as the console. `./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
 synthetic suites, or a directory of captured JSON inputs):
 
 ```
