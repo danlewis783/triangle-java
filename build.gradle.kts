@@ -34,8 +34,25 @@ testing {
     suites {
         named<JvmTestSuite>("test") {
             useJUnitJupiter(libs.versions.junit.jupiter.get())
+            targets.all {
+                testTask.configure {
+                    // ExactMatchTest runs in exactTest while the port of Triangle is being completed.
+                    (options as JUnitPlatformOptions).excludeTags("exact")
+                }
+            }
         }
     }
+}
+
+// Compares the Java port of Triangle with native Triangle, bit for bit. -PexactFilter=<text> runs only the cases
+// whose name contains the text.
+tasks.register<Test>("exactTest") {
+    group = "verification"
+    description = "Compares the Java port of Triangle with native Triangle, bit for bit."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("exact") }
+    providers.gradleProperty("exactFilter").orNull?.let { systemProperty("triangle.exact.filter", it) }
 }
 
 // Failure capture is on by default for consumers; the suite exercises failing
