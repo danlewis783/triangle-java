@@ -409,3 +409,38 @@ The absolute times in §1 (~0.17 s for the q=33 hole case against native's
 ~105 ms) came from that work's harness. In this sweep the same input takes
 2.8 ms against 1.6 ms. The ratio agrees, but compare absolute times only
 within one setup.
+
+### 7.6 The Rust port's speed-ups (2026-12-08)
+
+The `light` branch of the C library (commit `55396e4`) took two speed-ups
+over from the Rust port:
+
+- **The queue bin read from the key's exponent bits** (`enqueuebadtriang()`).
+  Already here: `binOf` uses `Math.getExponent`.
+- **`counterclockwise()` tests the one error bound that nearly always settles
+  it first**, before the sign tests of the two products, which go either way
+  about equally often. Ported to `Predicates.orient2d`. The sign is the same
+  for every input, and the original sign tests still follow, so NaN or
+  overflowed products take the same route as before.
+
+JMH for the Java mesher (Java 8, 3 forks, ms/op), before and after:
+
+| Scenario | Before | After |
+|---|---|---|
+| `cdt-1k` | 1.121 ± 0.010 | 1.114 ± 0.016 |
+| `cdt-10k` | 12.465 ± 0.057 | 12.393 ± 0.097 |
+| `cdt-50k` | 67.787 ± 0.646 | 66.458 ± 0.721 |
+| `cdt-grid-50k` | 244.1 ± 5.4 | 244.6 ± 5.2 |
+
+Construction is 1–2% faster, about the size of the noise. The lattice is
+unchanged, because its calls fail the filter either way. Refinement was
+measured with and without the change on a noisy machine, and every
+difference was inside the error bars, in both directions. The C library
+gained 5% overall from both changes, largely from how MSVC compiles them.
+
+The Rust port's other speed-ups were not taken. Prefetching has no Java
+equivalent. The parallel divide-and-conquer triangulation, the skipped sort,
+and the split adaptive incircle test have no counterpart here (§7.1, §7.3).
+Two are untried: finding the shortest edge without branching, in
+`belowAngleBound` (no help in C with MSVC; HotSpot may differ), and
+reserving room for the mesh refinement is expected to grow into.

@@ -55,6 +55,15 @@ public final class Predicates {
         double detRight = (ay - cy) * (bx - cx);
         double det = detLeft - detRight;
 
+        /* One test that nearly always settles it comes first, as in triangle.c's counterclockwise(): the sign tests
+        below go either way about equally often, which the processor cannot predict. The sign is the same in every
+        case. When the products have the same sign, the sum of their magnitudes is exactly detSum below, so this is
+        the A filter itself; when their signs differ, the result is sign(det) whatever passes here. */
+        double fastBound = CCW_ERRBOUND_A * (Math.abs(detLeft) + Math.abs(detRight));
+        if (det >= fastBound || -det >= fastBound) {
+            return sign(det);
+        }
+
         double detSum;
         if (detLeft > 0.0) {
             if (detRight <= 0.0) {
