@@ -280,11 +280,11 @@ for *if a future input demands it*, roughly in order of likely payoff.
   `adjacencyConsistent()` cross-checks it against a rebuild on the scenario inputs.
 - **Speed/size:** `gradlew bench --args="src/bench/resources/inputs/regression"`
   for the q=33 captured case and `gradlew bench --args="heavy"` for the synthetic
-  area + quality cases. Each row prints `tri` (java) next to `nat_tri` (native)
-  alongside `java_ms` / `native_ms` / `ratio`, so both the speed and the size
+  area + quality cases. Each row prints `tri` (java) next to `jna_tri` (JNA)
+  alongside `java_ms` / `jna_ms` / `ratio`, so both the speed and the size
   comparison are built in — watch the area cases for no size regression after any
   ordering change. The §5 size table was taken straight from these `tri` vs
-  `nat_tri` columns.
+  `jna_tri` columns.
 
 ## 7. The C-parity audit and the flat 3× (2026-07)
 

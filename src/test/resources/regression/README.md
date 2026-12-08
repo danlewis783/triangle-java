@@ -74,7 +74,7 @@ segment-output semantics, or downstream integration behaviour changes.
 
 Every fixture here is now meshed and contract-validated on every test run, by
 both meshers (`JavaTriangleMesherTest` /
-`NativeTriangleMesherTest.capturedRegressionFixturesProduceContractValidMeshes`).
+`NativeBindingsTest.capturedRegressionFixturesProduceContractValidMeshes`).
 What the investigation found:
 
 - **The two "contract divergences" were a validator gap, not a Java-mesher

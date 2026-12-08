@@ -11,7 +11,7 @@ import java.nio.file.Paths;
 import java.util.List;
 
 /**
- * Micro-benchmark comparing the pure-Java mesher with the native (JNA) one.
+ * Micro-benchmark comparing the pure-Java mesher with the JNA one.
  * <p>
  * Lives in the {@code bench} source set so it is excluded from the published jar and from the test run.
  * <p>
@@ -27,7 +27,7 @@ import java.util.List;
  *   -Dtriangle.captureCases=true ^
  *   -Dtriangle.captureDir=C:\temp\triangle-captures
  * </pre>
- * This is a rough wall-clock comparison, not a statistically rigorous benchmark (no JMH). The native time at small
+ * This is a rough wall-clock comparison, not a statistically rigorous benchmark (no JMH). The JNA time at small
  * sizes is dominated by JNA marshalling, not Triangle's compute.
  */
 public final class MesherBenchmark {
@@ -36,26 +36,26 @@ public final class MesherBenchmark {
 
     public static void main(String[] args) {
         TriangleMesher java = TriangleMeshers.capturing(TriangleMeshers.javaMesher(), "java");
-        TriangleMesher nat = TriangleMeshers.capturing(TriangleMeshers.nativeMesher(), "native");
+        TriangleMesher jna = TriangleMeshers.capturing(TriangleMeshers.jnaMesher(), "jna");
 
         if (args.length == 0) {
-            runLightSyntheticCases(java, nat);
+            runLightSyntheticCases(java, jna);
             return;
         }
 
         if (args.length == 1) {
             if ("light".equalsIgnoreCase(args[0])) {
-                runLightSyntheticCases(java, nat);
+                runLightSyntheticCases(java, jna);
                 return;
             }
             if ("heavy".equalsIgnoreCase(args[0])) {
-                runHeavySyntheticCases(java, nat);
+                runHeavySyntheticCases(java, jna);
                 return;
             }
 
             Path path = Paths.get(args[0]);
             if (Files.isDirectory(path)) {
-                runJsonCases(java, nat, path);
+                runJsonCases(java, jna, path);
                 return;
             }
 
@@ -67,31 +67,31 @@ public final class MesherBenchmark {
         printUsageAndExit();
     }
 
-    private static void runLightSyntheticCases(TriangleMesher java, TriangleMesher nat) {
+    private static void runLightSyntheticCases(TriangleMesher java, TriangleMesher jna) {
         System.out.println("mode: light");
         printHeader();
 
-        row(java, nat, "cdt_50", BenchmarkInputs.square(50, 0), 10);
-        row(java, nat, "cdt_100", BenchmarkInputs.square(100, 0), 5);
-        row(java, nat, "quality_10", BenchmarkInputs.square(10, 20), 5);
-        row(java, nat, "quality_20", BenchmarkInputs.square(20, 20), 2);
-        row(java, nat, "area_0.010_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.010), 3);
-        row(java, nat, "area_0.0075_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.0075), 2);
+        row(java, jna, "cdt_50", BenchmarkInputs.square(50, 0), 10);
+        row(java, jna, "cdt_100", BenchmarkInputs.square(100, 0), 5);
+        row(java, jna, "quality_10", BenchmarkInputs.square(10, 20), 5);
+        row(java, jna, "quality_20", BenchmarkInputs.square(20, 20), 2);
+        row(java, jna, "area_0.010_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.010), 3);
+        row(java, jna, "area_0.0075_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.0075), 2);
     }
 
-    private static void runHeavySyntheticCases(TriangleMesher java, TriangleMesher nat) {
+    private static void runHeavySyntheticCases(TriangleMesher java, TriangleMesher jna) {
         System.out.println("mode: heavy");
         printHeader();
 
-        row(java, nat, "cdt_200", BenchmarkInputs.square(200, 0), 3);
-        row(java, nat, "quality_20", BenchmarkInputs.square(20, 20), 2);
-        row(java, nat, "area_0.010_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.010), 3);
-        row(java, nat, "area_0.0075_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.0075), 2);
-        row(java, nat, "area_0.005_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.005), 2);
-        row(java, nat, "hole12_q20_a0.010", rectangleWithPolygonHole(12, 20, 0.010), 2);
+        row(java, jna, "cdt_200", BenchmarkInputs.square(200, 0), 3);
+        row(java, jna, "quality_20", BenchmarkInputs.square(20, 20), 2);
+        row(java, jna, "area_0.010_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.010), 3);
+        row(java, jna, "area_0.0075_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.0075), 2);
+        row(java, jna, "area_0.005_q20", BenchmarkInputs.squareWithRegionArea(0, 20, 0.005), 2);
+        row(java, jna, "hole12_q20_a0.010", rectangleWithPolygonHole(12, 20, 0.010), 2);
     }
 
-    private static void runJsonCases(TriangleMesher java, TriangleMesher nat, Path dir) {
+    private static void runJsonCases(TriangleMesher java, TriangleMesher jna, Path dir) {
         List<BenchmarkInputs.NamedInput> cases = BenchmarkInputs.loadDirectory(dir);
         if (cases.isEmpty()) {
             System.err.println("no benchmark input JSON files found in " + dir);
@@ -103,14 +103,14 @@ public final class MesherBenchmark {
         printHeader();
 
         for (BenchmarkInputs.NamedInput c : cases) {
-            row(java, nat, c.name, c.input, repetitionsFor(c.input));
+            row(java, jna, c.name, c.input, repetitionsFor(c.input));
         }
     }
 
     private static void printHeader() {
         System.out.printf(
                 "%-24s %8s %8s %8s %4s %12s %12s %9s%n",
-                "case", "points", "tri", "nat_tri", "q", "java_ms", "native_ms", "ratio");
+                "case", "points", "tri", "jna_tri", "q", "java_ms", "jna_ms", "ratio");
     }
 
     private static void printUsageAndExit() {
@@ -122,30 +122,30 @@ public final class MesherBenchmark {
         System.exit(2);
     }
 
-    private static void row(TriangleMesher java, TriangleMesher nat, String label, TriangleMesherInput in, int reps) {
+    private static void row(TriangleMesher java, TriangleMesher jna, String label, TriangleMesherInput in, int reps) {
         int triangles;
         try {
             triangles = java.mesh(in).numberOfTriangles;
         } catch (MeshContractException e) {
             /* The Java mesher's vertex-cap backstop fired - an aggressive bound it
-            could not reach on this input. Report (with native's count for
+            could not reach on this input. Report (with the JNA mesher's count for
             contrast) and keep benchmarking the rest instead of aborting. */
             System.out.printf(
                     "%-24s %8d %8s %8d %4.0f   java did not converge: %s%n",
                     truncate(label, 24),
                     in.numberOfPoints,
                     "-",
-                    nat.mesh(in).numberOfTriangles,
+                    jna.mesh(in).numberOfTriangles,
                     in.minAngleDegrees,
                     e.getMessage());
             return;
         }
-        int nativeTriangles = nat.mesh(in).numberOfTriangles;
+        int jnaTriangles = jna.mesh(in).numberOfTriangles;
 
         for (int i = 0; i < 2; i++) {
             /* warm-up / JIT */
             java.mesh(in);
-            nat.mesh(in);
+            jna.mesh(in);
         }
 
         long jt = 0;
@@ -156,7 +156,7 @@ public final class MesherBenchmark {
             jt += System.nanoTime() - a;
 
             long b = System.nanoTime();
-            nat.mesh(in);
+            jna.mesh(in);
             nt += System.nanoTime() - b;
         }
 
@@ -166,7 +166,7 @@ public final class MesherBenchmark {
 
         System.out.printf(
                 "%-24s %8d %8d %8d %4.0f %12.3f %12.3f %9.1f%n",
-                truncate(label, 24), in.numberOfPoints, triangles, nativeTriangles, in.minAngleDegrees, jm, nm, ratio);
+                truncate(label, 24), in.numberOfPoints, triangles, jnaTriangles, in.minAngleDegrees, jm, nm, ratio);
     }
 
     private static int repetitionsFor(TriangleMesherInput in) {

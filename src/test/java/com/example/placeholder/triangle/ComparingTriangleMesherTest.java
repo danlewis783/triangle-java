@@ -22,7 +22,7 @@ final class ComparingTriangleMesherTest {
         TriangleMesherInput input =
                 builder.segment(a, b, 5).segment(b, c, 6).segment(c, a, 7).region(0.5, 0.5, 42, -1).build();
 
-        TriangleMesher mesher = TriangleMeshers.comparing(TriangleMeshers.javaMesher(), TriangleMeshers.nativeMesher());
+        TriangleMesher mesher = TriangleMeshers.comparing(TriangleMeshers.javaMesher(), TriangleMeshers.jnaMesher());
         // Repeated calls exercise deterministic release and reuse of native resources.
         for (int i = 0; i < 10; i++) {
             TriangleMesherOutput output = mesher.mesh(input);
@@ -48,7 +48,7 @@ final class ComparingTriangleMesherTest {
                         .build();
 
         TriangleMesherOutput output =
-                TriangleMeshers.comparing(TriangleMeshers.javaMesher(), TriangleMeshers.nativeMesher()).mesh(input);
+                TriangleMeshers.comparing(TriangleMeshers.javaMesher(), TriangleMeshers.jnaMesher()).mesh(input);
 
         assertThat(output).as("compared quadrilateral").isNotNull().returns(2, mesh -> mesh.numberOfTriangles);
     }

@@ -4,14 +4,22 @@ A pure-Java reimplementation of the subset of Jonathan Shewchuk's
 [Triangle](https://www.cs.cmu.edu/~quake/triangle.html) mesh generator that our
 consumer uses — constrained quality Delaunay triangulation of a planar
 straight-line graph (PSLG) with holes and regions — behind a small facade, with
-the native C library available as an interchangeable fallback.
+the native C library available as an interchangeable fallback through any of
+three bindings: JNA, JNI, and SWIG.
 
 The goal is **contract equivalence, not byte-for-byte reproduction**: the
 consumer needs *a* valid mesh with the right structure, so this produces a valid
 constrained-Delaunay quality mesh that need not match Triangle's exact vertex
 numbering, triangle order, or Steiner-point placement.
 
-Targets **Java 8**. Build with Gradle (`gradlew`).
+Targets **Java 8**. Build with Gradle (`gradlew`). The build compiles the JNI
+and SWIG bindings' DLLs, so besides the JDK it needs:
+
+- the C Triangle repository on its `light` branch, at `../triangle` by
+  default (`-PtriangleDir=<path>` names another checkout);
+- Visual Studio or its Build Tools, with the x64 C++ compiler and a Windows
+  SDK (the build finds them with `vswhere`);
+- SWIG on the `PATH`.
 
 ---
 
@@ -29,7 +37,7 @@ in.numberOfSegments = 4;
 in.minAngleDegrees = 20;                             // quality bound (0 = off)
 in.quiet = true;
 
-TriangleMesher mesher = TriangleMeshers.javaMesher();   // or .nativeMesher()
+TriangleMesher mesher = TriangleMeshers.javaMesher();   // or .jnaMesher() etc.
 TriangleMesherOutput out = mesher.mesh(in);
 ```
 
@@ -46,9 +54,10 @@ The consumer depends only on the `com.example.placeholder.triangle` package:
 - **`TriangleMesher`** — the single entry point: `mesh(input) -> output`.
 - **`TriangleMesherInput` / `TriangleMesherOutput`** — plain-data DTOs
   (interleaved primitive arrays). They are both the natural Java model and the
-  marshalling boundary for the native adapter.
-- **`TriangleMeshers`** — factory: `javaMesher()`, `nativeMesher()`,
-  `validating(...)`, `differential(...)`, `comparing(...)`.
+  marshalling boundary for the native bindings.
+- **`TriangleMeshers`** — factory: `javaMesher()`, `jnaMesher()`,
+  `jniMesher()`, `swigMesher()`, `validating(...)`, `differential(...)`,
+  `comparing(...)`.
 
 Output triangles are linear (three corners). **Neighbour-slot convention:**
 `neighborList[3*i + j]` is the triangle across the edge *opposite corner `j`* of
@@ -64,14 +73,24 @@ com.example.placeholder.triangle            facade: TriangleMesher, DTOs, Triang
                              MeshContractException, DivergenceHandler
   .predicate                 Predicates       (robust orient2d / incircle)
   .contract                  MeshValidator    (the 6 structural invariants)
-  .impl                      implementations & decorators
+  .impl                      decorators, failure capture, shared native support
+      ValidatingTriangleMesher         decorator: validate every output
+      DifferentialTriangleMesher       decorator: run two, compare by contract
+      NativeTriangle                   switches + failures, shared by bindings
+      NativeLibraryLoader              loads the JNI and SWIG DLLs from the jar
+    .java                    pure-Java mesher
       DelaunayTriangulator             phase 1: Bowyer-Watson Delaunay
       ConstrainedDelaunayTriangulator  phase 2: segments, holes, regions
       JavaTriangleMesher               phase 3: + Ruppert refinement (the port)
-      NativeTriangleMesher             JNA adapter to triangle.dll
+    .jna                     JNA binding to native Triangle
+      JnaTriangleMesher                JNA adapter to triangle.dll
       TriangulateIO, TriangleLibrary   JNA struct + binding
-      ValidatingTriangleMesher         decorator: validate every output
-      DifferentialTriangleMesher       decorator: run two, compare by contract
+    .jni                     JNI binding to native Triangle
+      JniTriangleMesher                JNI adapter to trianglejni.dll
+      TriangleJni                      native methods (src/main/c)
+    .swig                    SWIG binding to native Triangle
+      SwigTriangleMesher               SWIG adapter to triangleswig.dll
+      (generated)                      TriangleSwig, TriangulateIo, … (src/main/swig)
 ```
 
 Everything is layered so each piece is validated **before** the next is built:
@@ -103,7 +122,7 @@ Everything is layered so each piece is validated **before** the next is built:
 
 ---
 
-## The two implementations
+## The implementations
 
 ### `JavaTriangleMesher` — the pure-Java port
 
@@ -123,7 +142,7 @@ It honours `minAngleDegrees` and **per-region maximum-area constraints** (the 4t
 value of each `regionList` entry). A single *global* area bound (Triangle's `-a`
 with no region) is not part of the target API.
 
-### `NativeTriangleMesher` — JNA adapter
+### `JnaTriangleMesher` — JNA adapter
 
 Marshals the input DTO into native memory, calls the native `triangulate()`
 (loaded by JNA from the vendored `triangle.dll`), copies the mesh back, and frees
@@ -135,24 +154,49 @@ Triangle's description (`tristrerror`) and captures the input like any other
 meshing failure. Several threads may mesh at once: the light build keeps no
 global state.
 
+### `JniTriangleMesher` — JNI adapter
+
+The same call through hand-written JNI glue (`src/main/c/trianglejni.c`): it
+hands the input arrays to `triangulate()` and copies Triangle's output straight
+into the output DTO's fields. The glue is built with Triangle compiled in, as
+`trianglejni.dll`.
+
+### `SwigTriangleMesher` — SWIG adapter
+
+The same call through classes SWIG generates from
+`src/main/swig/TriangleSwig.i`: Java fills a `TriangulateIo` struct with C
+arrays and calls `triangulate()` much as the JNA adapter does. The interface
+adds functions that copy whole arrays across JNI, rather than one element per
+call. SWIG's C wrapper is built with Triangle compiled in, as
+`triangleswig.dll`.
+
+All three bindings check the input the same way, ask Triangle for the same
+mesh with the same switches (`NativeTriangle`), and report failures the same
+way, so their outputs are equal field for field; `NativeBindingsTest` checks
+that. Gradle builds the JNI and SWIG DLLs from the Triangle checkout and
+bundles them in the jar under `win32-x86-64/`, next to `triangle.dll`;
+`NativeLibraryLoader` copies each to a directory under `java.io.tmpdir` named by
+its hash and loads it from there.
+
 ---
 
 ## Migration strategy
 
-The two implementations are interchangeable behind `TriangleMesher`, proven by
+The pure-Java mesher and the native bindings are interchangeable behind
+`TriangleMesher`, proven by
 `DifferentialTest` (every scenario plus a seeded fuzz of random PSLGs — each
 mesher must honour the full contract). A safe rollout:
 
 1. Route the consumer through `TriangleMesher` / `TriangleMeshers`.
-2. Ship on `nativeMesher()` — works today, battle-tested.
-3. Shadow-test with `differential(javaMesher(), nativeMesher())` on real inputs;
+2. Ship on `jnaMesher()` — works today, battle-tested.
+3. Shadow-test with `differential(javaMesher(), jnaMesher())` on real inputs;
    the divergence handler logs (or throws) when the Java mesh is invalid.
 4. Switch to `javaMesher()` for a pure-JVM result — no native dependency.
 
 Each step is contract-checked, not byte-compared.
 
 For a stricter diagnostic, use
-`TriangleMeshers.comparing(javaMesher(), nativeMesher())`. It validates both
+`TriangleMeshers.comparing(javaMesher(), jnaMesher())`. It validates both
 outputs and compares exact point coordinates, triangle connectivity and region
 attributes, boundary segments and markers, and adjacency, ignoring node,
 triangle, segment and corner ordering. Signed zero coordinates are equivalent.
@@ -165,7 +209,7 @@ handler:
 
 ```java
 TriangleMesher mesher = TriangleMeshers.comparing(
-        TriangleMeshers.javaMesher(), TriangleMeshers.nativeMesher(),
+        TriangleMeshers.javaMesher(), TriangleMeshers.jnaMesher(),
         differences -> differences.forEach(System.err::println));
 ```
 
@@ -181,7 +225,7 @@ repository and must be regenerated there if `triangle.c` changes:
 
 | File(s) | Source | Used by |
 |---|---|---|
-| `main/resources/win32-x86-64/triangle.dll` | MSBuild, `build\Release\triangle.dll` | `NativeTriangleMesher` (JNA) |
+| `main/resources/win32-x86-64/triangle.dll` | MSBuild, `build\Release\triangle.dll` | `JnaTriangleMesher` (JNA) |
 | `test/resources/contract/predicates.txt` | `predicate_oracle.c` | `PredicatesTest` |
 | `test/resources/meshes/*.txt` | `golden_runner.c` (final) and `phase_runner.c` (`.delaunay`, `.cdt`) | `ContractTest`, `PhaseValidationTest` |
 
@@ -189,9 +233,14 @@ The mesh files are validated **structurally** (by `MeshValidator`), not matched
 byte-for-byte, since a reimplementation produces a different valid mesh. They
 exist to prove `MeshValidator` is a correct oracle at each phase.
 
+The JNI and SWIG DLLs (`trianglejni.dll`, `triangleswig.dll`) are not vendored:
+every build compiles them from the Triangle checkout (the `triangleJni` and
+`triangleSwig` tasks), with the same compiler settings as Triangle's own build.
+
 `win32-x86-64` is JNA's resource prefix for 64-bit Windows. For other platforms,
-build the corresponding shared library and place it under the matching prefix
-(`linux-x86-64`, `darwin-aarch64`, …).
+build the corresponding shared libraries and place them under the matching
+prefix (`linux-x86-64`, `darwin-aarch64`, …); `NativeLibraryLoader` also needs
+to learn that prefix.
 
 ---
 
@@ -206,7 +255,10 @@ build the corresponding shared library and place it under the matching prefix
   contract.
 - `DelaunayTriangulatorTest`, `ConstrainedDelaunayTriangulatorTest`,
   `JavaTriangleMesherTest` — the port, phase by phase, against the contract.
-- `NativeTriangleMesherTest` — the JNA pipeline end to end.
+- `NativeBindingsTest` — the JNA, JNI, and SWIG pipelines end to end, and
+  their agreement field for field; `JnaTriangleMesherTest`,
+  `JniTriangleMesherTest`, and `SwigTriangleMesherTest` check each binding's
+  raw failure status.
 - `DecoratorsTest`, `DifferentialTest` — the decorators and the
   java-vs-native fuzz.
 
@@ -217,7 +269,8 @@ build the corresponding shared library and place it under the matching prefix
 
 ## Benchmarks
 
-`./gradlew bench` runs a java-vs-native micro-benchmark (`light` / `heavy`
+`./gradlew jmh` runs the JMH benchmarks of the Java mesher and all three native
+bindings. `./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
 synthetic suites, or a directory of captured JSON inputs):
 
 ```
@@ -249,15 +302,16 @@ the refinement work) is catalogued — by geometry — in
   [docs/refinement-small-features.md](docs/refinement-small-features.md).
 - **A global (non-regional) area bound** is not part of the API (per-region max
   area *is* honoured).
-- **Native platforms** other than Windows x64 need their shared library built
-  and vendored.
+- **Native platforms** other than Windows x64 need their shared libraries built:
+  JNA's vendored, the JNI and SWIG ones by the build.
 
 ---
 
 ## Licensing
 
 The pure-Java source here is original work (it implements published algorithms,
-validated against Triangle's output). It bundles a compiled build of Jonathan
-Shewchuk's **Triangle** (`triangle.dll`) and Triangle-generated data; those
+validated against Triangle's output). It bundles compiled builds of Jonathan
+Shewchuk's **Triangle** (`triangle.dll`, `trianglejni.dll`, and
+`triangleswig.dll`) and Triangle-generated data; those
 artifacts are covered by Triangle's license — free for non-commercial use with
 copyright notices retained. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

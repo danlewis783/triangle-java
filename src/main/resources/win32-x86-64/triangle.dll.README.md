@@ -3,7 +3,7 @@
 `triangle.dll` is the reduced, library-only build of Jonathan Shewchuk's
 Triangle 1.6 from the `light` branch of the triangle repository. JNA loads it
 from this classpath location (`/win32-x86-64/triangle.dll`) for
-`NativeTriangleMesher`.
+`JnaTriangleMesher`.
 
 ## Provenance
 

@@ -22,8 +22,10 @@ import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
 
 /**
- * JMH benchmark of the pure-Java mesher against the native (JNA) one across a size sweep, with proper warmup, JVM forks
- * and variance - the statistically rigorous companion to the rough wall-clock {@link MesherBenchmark}.
+ * JMH benchmark of the pure-Java mesher against the bindings to the native Triangle library (JNA, JNI, and SWIG)
+ * across a size sweep, with proper warmup, JVM forks and variance - the statistically rigorous companion to the rough
+ * wall-clock {@link MesherBenchmark}. The three bindings run the same C code, so their difference is the cost of each
+ * way of crossing into it.
  * <p>
  * The {@code scenario} sweep spans the distinct cost regimes so each shows as its own curve rather than a single
  * small-mesh point:
@@ -68,13 +70,17 @@ public class MesherJmh {
     public String scenario;
 
     private TriangleMesher java;
-    private TriangleMesher nat;
+    private TriangleMesher jna;
+    private TriangleMesher jni;
+    private TriangleMesher swig;
     private TriangleMesherInput input;
 
     @Setup(Level.Trial)
     public void setUp() {
         java = TriangleMeshers.javaMesher();
-        nat = TriangleMeshers.nativeMesher();
+        jna = TriangleMeshers.jnaMesher();
+        jni = TriangleMeshers.jniMesher();
+        swig = TriangleMeshers.swigMesher();
         input = build(scenario);
     }
 
@@ -117,7 +123,17 @@ public class MesherJmh {
     }
 
     @Benchmark
-    public TriangleMesherOutput nativeMesher() {
-        return nat.mesh(input);
+    public TriangleMesherOutput jna() {
+        return jna.mesh(input);
+    }
+
+    @Benchmark
+    public TriangleMesherOutput jni() {
+        return jni.mesh(input);
+    }
+
+    @Benchmark
+    public TriangleMesherOutput swig() {
+        return swig.mesh(input);
     }
 }

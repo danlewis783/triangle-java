@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * Structural validation of a {@link TriangleMesherInput} - the input-side counterpart of {@link MeshValidator}, run
  * <em>before</em> meshing so a malformed DTO fails fast with a named violation instead of surfacing as deep geometric
- * confusion (or, with the native mesher, a process abort). Checks are purely structural and cheap relative to meshing:
+ * confusion (or, with the JNA mesher, a process abort). Checks are purely structural and cheap relative to meshing:
  * <ol>
  *   <li>counts agree with array lengths, and no count is negative;
  *   <li>every coordinate is finite;

@@ -53,7 +53,7 @@ tasks.withType<Test>().configureEach {
 
 tasks.register<JavaExec>("bench") {
     group = "verification"
-    description = "Runs the mesher micro-benchmark (Java vs native)."
+    description = "Runs the mesher micro-benchmark (Java vs JNA)."
     mainClass.set("com.example.placeholder.triangle.bench.MesherBenchmark")
     classpath = sourceSets["bench"].runtimeClasspath
 }
@@ -87,7 +87,7 @@ tasks.register<JavaExec>("profile") {
 //   ./gradlew jmh --args="-rf json -rff build/jmh.json"
 tasks.register<JavaExec>("jmh") {
     group = "verification"
-    description = "Runs the JMH mesher benchmarks (Java vs native, size sweep)."
+    description = "Runs the JMH mesher benchmarks (Java, JNA, JNI, and SWIG; size sweep)."
     mainClass.set("org.openjdk.jmh.Main")
     classpath = sourceSets["bench"].runtimeClasspath
 }
@@ -96,5 +96,99 @@ java {
     // The artifact targets Java 8, so compile, test, and run everything on 8.
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(8))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Native builds of the JNI and SWIG bindings (adapted from triangle-callers). The JNA binding needs none: it loads
+// the vendored src/main/resources/win32-x86-64/triangle.dll.
+//
+// Besides the JDK, they need:
+//   - the Triangle checkout on its light branch, which they expect at ../triangle; -PtriangleDir=<path> names
+//     another;
+//   - Visual Studio or its Build Tools with the x64 C++ compiler and a Windows SDK, which vswhere finds;
+//   - SWIG on the PATH.
+// Each DLL is bundled in the jar under win32-x86-64/, where NativeLibraryLoader finds it.
+// ---------------------------------------------------------------------------------------------------------------------
+
+val triangleDir = file(providers.gradleProperty("triangleDir").getOrElse("../triangle"))
+
+// The Visual Studio installer puts vswhere at this fixed path, and vswhere prints the MSBuild of the newest
+// installation that has the x64 C++ compiler.
+val msbuildExe = providers.exec {
+    commandLine(
+        """${System.getenv("ProgramFiles(x86)")}\Microsoft Visual Studio\Installer\vswhere.exe""",
+        "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+        "-find", """MSBuild\**\Bin\amd64\MSBuild.exe""",
+    )
+}.standardOutput.asText.map { it.lineSequence().first().trim() }
+
+/**
+ * Makes this task build the MSBuild [project] for Release and x64 into [nativeDir]. MSBuild gets NativeDir,
+ * TriangleDir (the Triangle checkout), JdkHome (for jni.h), and each of [properties], which has the form Name=value.
+ */
+fun Exec.msbuild(project: String, nativeDir: Provider<Directory>, vararg properties: String) {
+    val jdk = javaToolchains.compilerFor(java.toolchain).get().metadata.installationPath.asFile
+
+    inputs.dir(file(project).parentFile)
+    inputs.files(fileTree(triangleDir) { include("triangle.c", "triangle.h") })
+    inputs.property("jdk", jdk.path)
+    outputs.dir(nativeDir)
+
+    // Without -nodeReuse:false, MSBuild leaves worker processes running after the build.
+    args(
+        project, "-nologo", "-verbosity:minimal", "-nodeReuse:false", "-p:Configuration=Release", "-p:Platform=x64",
+        "-p:NativeDir=${nativeDir.get().asFile.path}", "-p:TriangleDir=${triangleDir.path}", "-p:JdkHome=${jdk.path}",
+    )
+    args(properties.map { "-p:$it" })
+
+    // vswhere runs when the task does, so a computer without Visual Studio can still load this build.
+    val msbuild = msbuildExe
+    doFirst {
+        val path = msbuild.get()
+        check(path.isNotEmpty()) { "vswhere found no Visual Studio installation with the x64 C++ compiler." }
+        (this as Exec).executable = path
+    }
+}
+
+// Builds trianglejni.dll from src/main/c: the JNI glue, with Triangle compiled in.
+val triangleJni = tasks.register<Exec>("triangleJni") {
+    group = "build"
+    description = "Builds trianglejni.dll, the JNI binding's glue with Triangle compiled in."
+    // javac writes the header of TriangleJni.java's native methods here.
+    val jniHeaders = tasks.compileJava.flatMap { it.options.headerOutputDirectory }
+
+    inputs.dir(jniHeaders)
+    msbuild(
+        "src/main/c/trianglejni.vcxproj",
+        layout.buildDirectory.dir("native/jni"),
+        "JniHeaderDir=${jniHeaders.get().asFile.path}",
+    )
+}
+
+val swigJavaDir = layout.buildDirectory.dir("generated/sources/swig/java/main")
+
+// Runs SWIG on src/main/swig/TriangleSwig.i, which writes the Java classes and a C wrapper, and builds
+// triangleswig.dll from that wrapper, with Triangle compiled in.
+val triangleSwig = tasks.register<Exec>("triangleSwig") {
+    group = "build"
+    description = "Generates the SWIG binding's Java classes and builds triangleswig.dll with Triangle compiled in."
+    outputs.dir(swigJavaDir)
+    msbuild(
+        "src/main/swig/triangleswig.vcxproj",
+        layout.buildDirectory.dir("native/swig"),
+        "JavaSourceDir=${swigJavaDir.get().asFile.path}",
+    )
+}
+
+// SwigTriangleMesher compiles against the classes SWIG generates.
+sourceSets.main {
+    java.srcDir(triangleSwig.map { swigJavaDir.get() })
+}
+
+tasks.processResources {
+    into("win32-x86-64") {
+        from(triangleJni) { include("trianglejni.dll") }
+        from(triangleSwig) { include("triangleswig.dll") }
     }
 }

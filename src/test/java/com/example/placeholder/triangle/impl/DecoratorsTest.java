@@ -37,7 +37,7 @@ class DecoratorsTest {
 
     @Test
     void validatingPassesAValidMeshThrough() {
-        TriangleMesher m = TriangleMeshers.validating(TriangleMeshers.nativeMesher());
+        TriangleMesher m = TriangleMeshers.validating(TriangleMeshers.jnaMesher());
         assertThat(m.mesh(validInput).numberOfTriangles).isGreaterThan(0);
     }
 
@@ -49,13 +49,13 @@ class DecoratorsTest {
 
     @Test
     void differentialReturnsPrimaryWhenBothValid() {
-        TriangleMesher m = TriangleMeshers.differential(TriangleMeshers.nativeMesher(), TriangleMeshers.nativeMesher());
+        TriangleMesher m = TriangleMeshers.differential(TriangleMeshers.jnaMesher(), TriangleMeshers.jnaMesher());
         assertThat(m.mesh(validInput).numberOfTriangles).isGreaterThan(0);
     }
 
     @Test
     void differentialThrowsStrictlyWhenPrimaryDiverges() {
-        TriangleMesher m = TriangleMeshers.differential(BAD, TriangleMeshers.nativeMesher());
+        TriangleMesher m = TriangleMeshers.differential(BAD, TriangleMeshers.jnaMesher());
         assertThatThrownBy(() -> m.mesh(validInput)).isInstanceOf(MeshContractException.class);
     }
 
@@ -64,7 +64,7 @@ class DecoratorsTest {
         List<String> captured = new ArrayList<>();
         DivergenceHandler shadow = (in, primaryViolations, refViolations) -> captured.addAll(primaryViolations);
 
-        TriangleMesher m = TriangleMeshers.differential(BAD, TriangleMeshers.nativeMesher(), shadow);
+        TriangleMesher m = TriangleMeshers.differential(BAD, TriangleMeshers.jnaMesher(), shadow);
         TriangleMesherOutput out = m.mesh(validInput);
 
         assertThat(captured).as("primary violations were reported").isNotEmpty();

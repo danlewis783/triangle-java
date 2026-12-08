@@ -16,7 +16,8 @@ One interface, one factory, flat DTOs:
   prefer `TriangleMesherInput.builder()`, which derives every count so the
   count/array mismatches the input contract rejects cannot be constructed.
 - `TriangleMeshers` — the factory: `javaMesher()` (the pure-Java pipeline),
-  `nativeMesher()` (the JNA adapter over Shewchuk's Triangle), and the
+  `jnaMesher()`, `jniMesher()`, and `swigMesher()` (the JNA, JNI, and SWIG
+  bindings to Shewchuk's Triangle), and the
   decorators `validating(...)`, `differential(primary, reference, ...)`, and
   `capturing(...)`.
 - `contract.InputValidator` / `contract.MeshValidator` — the two contracts
@@ -24,7 +25,10 @@ One interface, one factory, flat DTOs:
 - `io.TriangleJson` — the JSON form of the input DTO; every capture and
   regression fixture is one of these documents.
 
-Everything else lives in `impl` and may change freely. The pipeline is
+Everything else lives in `impl` and may change freely: the decorators and
+failure capture in `impl` itself, the pure-Java mesher in `impl.java`, and the
+bindings to native Triangle in `impl.jna`, `impl.jni`, and `impl.swig`. The
+pipeline is
 flat-native front to back: the phases hand each other the internal flat stores
 directly (`CdtResult` carries the vertex store, the compacted triangle arena,
 and the recovered subsegments from construction into refinement, adopted
@@ -59,7 +63,7 @@ neighbour links, region attribute, and liveness; corners fixed at alloc,
 neighbour links the one mutable facet), segments and all other dynamic
 collections in fastutil primitive lists. Geometric truth comes from
 `predicate.Predicates` — exact-sign orient2d/incircle behind a fast filter —
-reached only through `impl.Geometry`. The one hand-rolled idiom is
+reached only through `impl.java.Geometry`. The one hand-rolled idiom is
 generation-stamped scratch arrays (membership valid iff stamp equals the
 current generation), which is an algorithm, not a container.
 

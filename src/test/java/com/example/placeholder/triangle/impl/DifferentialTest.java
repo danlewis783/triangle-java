@@ -20,22 +20,22 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The capstone: the pure-Java and native implementations are interchangeable behind the facade - each produces a
+ * The capstone: the pure-Java and JNA implementations are interchangeable behind the facade - each produces a
  * contract-valid mesh for the same input. Validation is contract-based, not byte-equality, since two correct meshers
  * legitimately produce different valid meshes.
  */
 class DifferentialTest {
 
     private final TriangleMesher java = TriangleMeshers.javaMesher();
-    private final TriangleMesher nativeMesher = TriangleMeshers.nativeMesher();
+    private final TriangleMesher jnaMesher = TriangleMeshers.jnaMesher();
 
     /**
-     * Run each scenario through differential(java, native); strict mode throws if the Java mesh ever violates the
+     * Run each scenario through differential(java, jna); strict mode throws if the Java mesh ever violates the
      * contract.
      */
     @TestFactory
     List<DynamicTest> scenariosAgreeUnderDifferential() {
-        TriangleMesher differential = TriangleMeshers.differential(java, nativeMesher);
+        TriangleMesher differential = TriangleMeshers.differential(java, jnaMesher);
         List<DynamicTest> tests = new ArrayList<>();
         for (Scenario s : ScenarioFixtures.all()) {
             tests.add(
@@ -68,9 +68,9 @@ class DifferentialTest {
                     .as("java mesh, case %d (interior=%d, q=%.0f)", c, interior, bound)
                     .isEmpty();
 
-            TriangleMesherOutput nativeOut = nativeMesher.mesh(in);
-            assertThat(MeshValidator.validate(nativeOut, in))
-                    .as("native mesh, case %d (interior=%d, q=%.0f)", c, interior, bound)
+            TriangleMesherOutput jnaOut = jnaMesher.mesh(in);
+            assertThat(MeshValidator.validate(jnaOut, in))
+                    .as("JNA mesh, case %d (interior=%d, q=%.0f)", c, interior, bound)
                     .isEmpty();
         }
     }

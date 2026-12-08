@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * Input to {@link TriangleMesher}: a planar straight-line graph plus options.
  * <p>
  * Plain-data fields (interleaved primitive arrays) so this type is both the natural Java model and a clean
- * marshalling boundary for the native adapter. Coordinate arrays are interleaved {@code x0,y0,x1,y1,...}; index arrays
+ * marshalling boundary for the JNA adapter. Coordinate arrays are interleaved {@code x0,y0,x1,y1,...}; index arrays
  * are zero-based into the point list.
  * <p>
  * Prefer {@link #builder()} over populating the fields by hand: the builder derives every count from what was added,

@@ -3,24 +3,38 @@ package com.example.placeholder.triangle;
 import com.example.placeholder.triangle.impl.CapturingTriangleMesher;
 import com.example.placeholder.triangle.impl.ComparingTriangleMesher;
 import com.example.placeholder.triangle.impl.DifferentialTriangleMesher;
-import com.example.placeholder.triangle.impl.JavaTriangleMesher;
-import com.example.placeholder.triangle.impl.NativeTriangleMesher;
 import com.example.placeholder.triangle.impl.ValidatingTriangleMesher;
+import com.example.placeholder.triangle.impl.java.JavaTriangleMesher;
+import com.example.placeholder.triangle.impl.jna.JnaTriangleMesher;
+import com.example.placeholder.triangle.impl.jni.JniTriangleMesher;
+import com.example.placeholder.triangle.impl.swig.SwigTriangleMesher;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
  * Factory for {@link TriangleMesher} implementations and decorators. The consumer depends only on this and {@link
- * TriangleMesher}; the concrete implementations stay in {@code com.example.placeholder.triangle.impl}.
+ * TriangleMesher}; the concrete implementations stay in {@code com.example.placeholder.triangle.impl} and its
+ * subpackages: {@code java} (pure Java), and {@code jna}, {@code jni}, and {@code swig} (the bindings to the native
+ * Triangle library).
  */
 public final class TriangleMeshers {
 
     private TriangleMeshers() {}
 
-    /** The native (JNA) Triangle implementation. */
-    public static TriangleMesher nativeMesher() {
-        return new NativeTriangleMesher();
+    /** The JNA binding to the native Triangle library (the vendored {@code triangle.dll}). */
+    public static TriangleMesher jnaMesher() {
+        return new JnaTriangleMesher();
+    }
+
+    /** The JNI binding to the native Triangle library: hand-written C glue in {@code trianglejni.dll}. */
+    public static TriangleMesher jniMesher() {
+        return new JniTriangleMesher();
+    }
+
+    /** The SWIG binding to the native Triangle library: generated glue in {@code triangleswig.dll}. */
+    public static TriangleMesher swigMesher() {
+        return new SwigTriangleMesher();
     }
 
     /** The pure-Java implementation (constrained Delaunay + Ruppert refinement). */

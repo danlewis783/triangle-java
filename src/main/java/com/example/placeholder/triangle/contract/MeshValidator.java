@@ -304,7 +304,7 @@ public final class MeshValidator {
      * JavaTriangleMesher.unsplittable}): a below-bound triangle is acceptable when its shortest edge spans two
      * <em>distinct</em> input segments meeting at a join vertex, with both endpoints in the segments' interiors
      * equidistant from the join (a concentric shell around the join). Such a triangle is wedged in an input angle that
-     * no amount of Delaunay refinement can improve, and both the native and the Java mesher deliberately leave exactly
+     * no amount of Delaunay refinement can improve, and both the JNA and the Java mesher deliberately leave exactly
      * these triangles unsplit - so the quality invariant must recognize them or no mesher can pass on inputs with small
      * angles between segments (e.g. radiused multi-material sections). Determined geometrically - segment membership by
      * collinearity, as in the segment-coverage check - since the validator has no vertex provenance.
