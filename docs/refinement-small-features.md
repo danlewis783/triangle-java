@@ -13,7 +13,7 @@ bound (and per-region max area) by Ruppert/Üngör refinement
 ([JavaTriangleMesher.java](../src/main/java/com/example/placeholder/triangle/impl/java/JavaTriangleMesher.java)).
 After slices 1–4 it is correct and fast for the **standard angle range**, but it
 **fails to terminate** on a real captured input:
-`src/bench/resources/inputs/regression/rectangle-solid-with-hole.json` — a 2×1
+`src/bench/resources/inputs/regression/rectangle-solid-with-hole.poly` — a 2×1
 rectangle with a 256-facet polygonal hole, region max area ≈ 0.00308, and
 `minAngleDegrees = 33`.
 

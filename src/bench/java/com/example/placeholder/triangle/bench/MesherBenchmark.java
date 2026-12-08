@@ -19,8 +19,8 @@ import java.util.List;
  * <pre>./gradlew bench</pre>
  * Pass {@code heavy} to run a heavier synthetic suite:
  * <pre>./gradlew bench --args="heavy"</pre>
- * Pass a directory containing JSON mesher-input documents to benchmark real-world cases:
- * <pre>./gradlew bench --args="src/bench/resources/inputs"</pre>
+ * Pass a directory of Triangle {@code .poly} inputs to benchmark real-world cases:
+ * <pre>./gradlew bench --args="src/bench/resources/inputs/regression"</pre>
  * Input capture can be enabled with:
  * <pre>
  * ./gradlew bench ^
@@ -55,7 +55,7 @@ public final class MesherBenchmark {
 
             Path path = Paths.get(args[0]);
             if (Files.isDirectory(path)) {
-                runJsonCases(java, jna, path);
+                runPolyCases(java, jna, path);
                 return;
             }
 
@@ -91,14 +91,14 @@ public final class MesherBenchmark {
         row(java, jna, "hole12_q20_a0.010", rectangleWithPolygonHole(12, 20, 0.010), 2);
     }
 
-    private static void runJsonCases(TriangleMesher java, TriangleMesher jna, Path dir) {
+    private static void runPolyCases(TriangleMesher java, TriangleMesher jna, Path dir) {
         List<BenchmarkInputs.NamedInput> cases = BenchmarkInputs.loadDirectory(dir);
         if (cases.isEmpty()) {
-            System.err.println("no benchmark input JSON files found in " + dir);
+            System.err.println("no .poly benchmark inputs found in " + dir);
             System.exit(1);
         }
 
-        System.out.println("mode: json");
+        System.out.println("mode: poly");
         System.out.println("input-dir: " + dir);
         printHeader();
 
@@ -118,7 +118,7 @@ public final class MesherBenchmark {
         System.err.println("  bench                 # default light synthetic suite");
         System.err.println("  bench light           # explicit light synthetic suite");
         System.err.println("  bench heavy           # heavier synthetic suite");
-        System.err.println("  bench <input-dir>     # JSON benchmark cases");
+        System.err.println("  bench <input-dir>     # .poly benchmark cases");
         System.exit(2);
     }
 

@@ -1,8 +1,7 @@
 package com.example.placeholder.triangle.bench;
 
 import com.example.placeholder.triangle.TriangleMesherInput;
-import com.example.placeholder.triangle.io.TriangleJson;
-import com.example.placeholder.triangle.io.TriangleMesherInputDocument;
+import com.example.placeholder.triangle.io.TrianglePoly;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -15,14 +14,13 @@ import java.util.Random;
 import java.util.stream.Stream;
 
 /**
- * Loads benchmark mesher inputs from JSON files.
- * <p>
- * Each file is expected to be a versioned `triangle-mesher-input` document. The benchmark name comes from the
- * document `name` when present, otherwise from the file name without the `.json` suffix.
+ * Builds the synthetic benchmark inputs and loads captured ones from Triangle {@code .poly} files ({@link
+ * TrianglePoly}). A loaded input is named after its file, without the {@code .poly} suffix.
  */
 public final class BenchmarkInputs {
 
     private static final long SYNTHETIC_SEED = 1L;
+    private static final String POLY = ".poly";
 
     private BenchmarkInputs() {}
 
@@ -102,16 +100,16 @@ public final class BenchmarkInputs {
         return in;
     }
 
-    /** One captured benchmark input loaded from a JSON document. */
-    public static TriangleMesherInput fromJson(Path path) {
-        return TriangleJson.readInput(path);
+    /** One captured benchmark input loaded from a Triangle {@code .poly} file. */
+    public static TriangleMesherInput fromPoly(Path path) {
+        return TrianglePoly.read(path);
     }
 
     public static List<NamedInput> loadDirectory(Path dir) {
         try {
             List<NamedInput> inputs = new ArrayList<>();
             try (Stream<Path> paths = Files.list(dir)) {
-                paths.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".json"))
+                paths.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(POLY))
                         .sorted(Comparator.comparing(p -> p.getFileName().toString()))
                         .forEach(p -> inputs.add(loadOne(p)));
             }
@@ -122,15 +120,9 @@ public final class BenchmarkInputs {
     }
 
     private static NamedInput loadOne(Path path) {
-        TriangleMesherInputDocument doc = TriangleJson.readInputDocument(path);
         String fileName = path.getFileName().toString();
-        String name = doc.name != null && !doc.name.trim().isEmpty() ? doc.name.trim() : stripJsonSuffix(fileName);
-        TriangleMesherInput input = doc.input;
-        return new NamedInput(name, input, path);
-    }
-
-    private static String stripJsonSuffix(String fileName) {
-        return fileName.endsWith(".json") ? fileName.substring(0, fileName.length() - ".json".length()) : fileName;
+        String name = fileName.substring(0, fileName.length() - POLY.length());
+        return new NamedInput(name, TrianglePoly.read(path), path);
     }
 
     public static final class NamedInput {

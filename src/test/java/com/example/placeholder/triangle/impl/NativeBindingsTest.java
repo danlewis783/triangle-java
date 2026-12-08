@@ -11,7 +11,7 @@ import com.example.placeholder.triangle.TriangleMeshers;
 import com.example.placeholder.triangle.contract.MeshValidator;
 import com.example.placeholder.triangle.contract.ScenarioFixtures;
 import com.example.placeholder.triangle.contract.ScenarioFixtures.Scenario;
-import com.example.placeholder.triangle.io.TriangleJson;
+import com.example.placeholder.triangle.io.TrianglePoly;
 
 import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.DynamicTest;
@@ -89,7 +89,7 @@ class NativeBindingsTest {
             List<DynamicTest> tests = new ArrayList<>();
             for (Path p : fixtures) {
                 tests.add(dynamicTest(p.getFileName().toString(), () -> {
-                    TriangleMesherInput in = TriangleJson.readInput(p);
+                    TriangleMesherInput in = TrianglePoly.read(p);
                     TriangleMesherOutput o = mesher.mesh(in);
                     assertThat(MeshValidator.validate(o, in))
                             .as("contract violations for %s", p.getFileName())
@@ -108,7 +108,7 @@ class NativeBindingsTest {
             inputs.put(s.name, s.input);
         }
         for (Path p : regressionFixtures()) {
-            inputs.put(p.getFileName().toString(), TriangleJson.readInput(p));
+            inputs.put(p.getFileName().toString(), TrianglePoly.read(p));
         }
         TriangleMesher jna = BINDINGS.get("jna");
         List<DynamicContainer> containers = new ArrayList<>();
@@ -184,7 +184,7 @@ class NativeBindingsTest {
         URL dir = NativeBindingsTest.class.getResource("/regression");
         assertThat(dir).as("regression fixture directory on the test classpath").isNotNull();
         try (Stream<Path> files = Files.list(Paths.get(dir.toURI()))) {
-            List<Path> fixtures = files.filter(p -> p.getFileName().toString().endsWith(".json"))
+            List<Path> fixtures = files.filter(p -> p.getFileName().toString().endsWith(".poly"))
                     .sorted()
                     .collect(Collectors.toList());
             assertThat(fixtures).as("regression fixtures found").isNotEmpty();

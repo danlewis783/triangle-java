@@ -1,6 +1,6 @@
 # Benchmark input corpus
 
-The 47 captured `triangle-mesher-input` documents here are the real-world /
+The 47 captured inputs here, Triangle `.poly` files, are the real-world /
 fuzz-derived inputs for the micro-benchmark:
 
 ```
@@ -8,15 +8,15 @@ gradlew bench --args="src/bench/resources/inputs/regression"
 ```
 
 All are at `minAngleDegrees = 33` — the bound that drove the refinement work (see
-`docs/refinement-performance.md`). One of them, `rectangle-solid-with-hole.json`,
+`docs/refinement-performance.md`). One of them, `rectangle-solid-with-hole.poly`,
 is the captured consumer case and is also a JUnit regression fixture
 (`JavaTriangleMesherTest.refinesTheCapturedFineHoleRegressionAtQ33`, loaded from a
 copy under `src/test/resources/regression/`).
 
-The bench discovers files by directory scan (`*.json`), so they can be added or
+The bench discovers files by directory scan (`*.poly`), so they can be added or
 removed freely — this README and the filenames are the only catalogue. Each file
-is a versioned document whose `input` holds the interleaved `pointList` /
-`segmentList` / `holeList` / `regionList` of a `TriangleMesherInput`.
+opens with the native Triangle command that replays it, for example
+`triangle -pq33.0AanzQ rect-2x1.poly`.
 
 ## Filename convention
 
@@ -44,6 +44,6 @@ Names describe the geometry deduced from the point + segment data:
 | **Random polygons** (differential fuzz) | random simple polygons from the java-vs-native fuzz; the `-2reg` ones are split into two regions | `poly-6gon-01`…`-04`, `poly-8gon-01`…`-04`, `poly-9gon`, `poly-10gon`, `poly-11gon`, `poly-27gon`, `poly-33gon`, `poly-43gon`, `poly-49gon`, `poly-58gon`, `poly-130gon-01`…`-03`, `poly-38gon-2reg`, `poly-47gon-2reg` |
 | **Multi-region subdivisions** | planar subdivisions partitioned into regions by internal polylines, named by size | `subdivision-12pts-2reg`, `subdivision-312pts-2reg`, `subdivision-312pts-2reg-2holes` |
 
-(`.json` extensions omitted above.) The shapes were reconstructed straight from
+(`.poly` extensions omitted above.) The shapes were reconstructed straight from
 the coordinates — walking `segmentList` into closed loops and classifying each by
 corner count, axis-alignment, and radius uniformity.

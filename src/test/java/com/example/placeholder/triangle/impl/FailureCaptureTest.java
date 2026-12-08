@@ -10,7 +10,7 @@ import com.example.placeholder.triangle.TriangleMesher;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.TriangleMeshers;
-import com.example.placeholder.triangle.io.TriangleJson;
+import com.example.placeholder.triangle.io.TrianglePoly;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -88,8 +88,8 @@ class FailureCaptureTest {
         assertThat(e.capturePath()).isNotNull();
         Path dump = Paths.get(e.capturePath());
         assertThat(dump).exists();
-        /* The dump is a readable repro: it round-trips through the JSON reader. */
-        TriangleMesherInput repro = TriangleJson.readInput(dump);
+        /* The dump is a readable repro: it reads back through the .poly reader. */
+        TriangleMesherInput repro = TrianglePoly.read(dump);
         assertThat(repro.numberOfPoints).isEqualTo(4);
     }
 
@@ -125,7 +125,7 @@ class FailureCaptureTest {
         assertThat(capturePath).as("captured comparison input").isNotNull();
         Path dump = Paths.get(capturePath);
         assertThat(dump).exists();
-        TriangleMesherInput repro = TriangleJson.readInput(dump);
+        TriangleMesherInput repro = TrianglePoly.read(dump);
         assertThat(repro).as("comparison repro input").isNotNull().returns(4, input -> input.numberOfPoints);
     }
 

@@ -1,0 +1,20 @@
+# Triangle .poly input written by triangle-java. Replay it in native Triangle with:
+#   triangle -pq33.0AanzQ rect-4x4.poly
+# switches: pq33.0AanzQ
+# vertices: count, dimension, attributes, markers; then index x y
+4 2 0 0
+0 0.0 4.0
+1 0.0 0.0
+2 4.0 0.0
+3 4.0 4.0
+# segments: count, markers; then index a b marker
+4 1
+0 1 2 1
+1 2 3 1
+2 0 1 2
+3 0 3 1
+# holes: count; then index x y
+0
+# regions: count; then index x y attribute maxArea
+1
+0 2.0 2.0 1.0 0.05555555555555555

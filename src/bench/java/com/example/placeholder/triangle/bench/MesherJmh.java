@@ -103,18 +103,18 @@ public class MesherJmh {
             case "qual-a1e-4":
                 return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-4);
             case "ref-hole-q33":
-                return regression("rectangle-solid-with-hole.json");
+                return regression("rectangle-solid-with-hole.poly");
             case "ref-circle-q33":
-                return regression("circle-256gon-r1.json");
+                return regression("circle-256gon-r1.poly");
             case "ref-rings-q33":
-                return regression("circles-r0p51-r0p5.json");
+                return regression("circles-r0p51-r0p5.poly");
             default:
                 throw new IllegalArgumentException("unknown scenario: " + scenario);
         }
     }
 
     private static TriangleMesherInput regression(String file) {
-        return BenchmarkInputs.fromJson(Paths.get(REGRESSION_DIR, file));
+        return BenchmarkInputs.fromPoly(Paths.get(REGRESSION_DIR, file));
     }
 
     @Benchmark

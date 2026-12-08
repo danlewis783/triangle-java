@@ -10,7 +10,7 @@ import com.example.placeholder.triangle.TriangleMeshers;
 import com.example.placeholder.triangle.contract.MeshValidator;
 import com.example.placeholder.triangle.contract.ScenarioFixtures;
 import com.example.placeholder.triangle.contract.ScenarioFixtures.Scenario;
-import com.example.placeholder.triangle.io.TriangleJson;
+import com.example.placeholder.triangle.io.TrianglePoly;
 
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -168,14 +168,14 @@ class JavaTriangleMesherTest {
         assertThat(dir).as("regression fixture directory on the test classpath").isNotNull();
         List<DynamicTest> tests = new ArrayList<>();
         try (Stream<Path> files = Files.list(Paths.get(dir.toURI()))) {
-            files.filter(p -> p.getFileName().toString().endsWith(".json"))
+            files.filter(p -> p.getFileName().toString().endsWith(".poly"))
                     .sorted()
                     .forEach(p ->
                             tests.add(
                                     dynamicTest(
                                             p.getFileName().toString(),
                                             () -> {
-                                                TriangleMesherInput in = TriangleJson.readInput(p);
+                                                TriangleMesherInput in = TrianglePoly.read(p);
                                                 TriangleMesherOutput o = mesher.mesh(in);
                                                 assertThat(MeshValidator.validate(o, in))
                                                         .as("contract violations for %s", p.getFileName())
@@ -195,9 +195,9 @@ class JavaTriangleMesherTest {
         pure-Java mesher must converge to a fully contract-valid mesh. (The
         same document is the bench driver under
         src/bench/resources/inputs/regression; this is a frozen copy.) */
-        URL fixture = getClass().getResource("/regression/rectangle-solid-with-hole.json");
+        URL fixture = getClass().getResource("/regression/rectangle-solid-with-hole.poly");
         assertThat(fixture).as("captured q=33 regression fixture on the test classpath").isNotNull();
-        TriangleMesherInput in = TriangleJson.readInput(Paths.get(fixture.toURI()));
+        TriangleMesherInput in = TrianglePoly.read(Paths.get(fixture.toURI()));
 
         TriangleMesherOutput o = mesher.mesh(in);
 

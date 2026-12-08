@@ -3,7 +3,7 @@ package com.example.placeholder.triangle.impl;
 import com.example.placeholder.triangle.MeshContractException;
 import com.example.placeholder.triangle.MeshInputException;
 import com.example.placeholder.triangle.TriangleMesherInput;
-import com.example.placeholder.triangle.io.TriangleJson;
+import com.example.placeholder.triangle.io.TrianglePoly;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Post-mortem capture of failing inputs: when meshing throws, the input is dumped as JSON and the dump path is attached
+ * Post-mortem capture of failing inputs: when meshing throws, the input is dumped as a Triangle {@code .poly} file and the dump path is attached
  * to the exception message, so a consumer-side failure arrives with its repro case already on disk. This is the
  * failure-triggered counterpart of {@link CapturingTriangleMesher} (which captures <em>every</em> input, opt-in);
  * failure capture is <b>on by default</b> and disabled with {@code -Dtriangle.captureFailures=false}. The capture
@@ -68,8 +68,8 @@ public final class FailureCapture {
         try {
             String timestamp = TIMESTAMP.format(LocalDateTime.now(ZoneId.systemDefault()));
             String baseName = timestamp + "-" + SEQUENCE.incrementAndGet() + "-failure";
-            Path path = captureDir().resolve(baseName + "-input.json");
-            TriangleJson.writeInput(path, input, baseName);
+            Path path = captureDir().resolve(baseName + ".poly");
+            TrianglePoly.write(path, input);
             return path.toAbsolutePath().toString();
         } catch (RuntimeException e) {
             return "capture failed: " + e;

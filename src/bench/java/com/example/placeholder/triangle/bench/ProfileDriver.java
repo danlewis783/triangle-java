@@ -60,14 +60,14 @@ public final class ProfileDriver {
             case "qual-a1e-4":
                 return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-4);
             case "ref-hole-q33":
-                return BenchmarkInputs.fromJson(
-                        Paths.get("src/bench/resources/inputs/regression/rectangle-solid-with-hole.json"));
+                return BenchmarkInputs.fromPoly(
+                        Paths.get("src/bench/resources/inputs/regression/rectangle-solid-with-hole.poly"));
             case "ref-circle-q33":
-                return BenchmarkInputs.fromJson(
-                        Paths.get("src/bench/resources/inputs/regression/circle-256gon-r1.json"));
+                return BenchmarkInputs.fromPoly(
+                        Paths.get("src/bench/resources/inputs/regression/circle-256gon-r1.poly"));
             case "ref-rings-q33":
-                return BenchmarkInputs.fromJson(
-                        Paths.get("src/bench/resources/inputs/regression/circles-r0p51-r0p5.json"));
+                return BenchmarkInputs.fromPoly(
+                        Paths.get("src/bench/resources/inputs/regression/circles-r0p51-r0p5.poly"));
             default:
                 throw new IllegalArgumentException("unknown scenario: " + scenario);
         }

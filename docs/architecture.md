@@ -22,8 +22,8 @@ One interface, one factory, flat DTOs:
   `capturing(...)`.
 - `contract.InputValidator` / `contract.MeshValidator` — the two contracts
   (see below).
-- `io.TriangleJson` — the JSON form of the input DTO; every capture and
-  regression fixture is one of these documents.
+- `io.TrianglePoly` — the input DTO as a Triangle `.poly` file, which native
+  Triangle's program reads as is; every capture and regression fixture is one.
 
 Everything else lives in `impl` and may change freely: the decorators and
 failure capture in `impl` itself, the pure-Java mesher in `impl.java`, and the
@@ -91,8 +91,8 @@ rebuild (used by the structural tests).
 ## When something fails
 
 - Every failure path — invalid input, contract violation, non-convergence,
-  unexpected pipeline error — **dumps the input as JSON and names the file in
-  the exception message** (`[input captured: ...]`). On by default; disable
+  unexpected pipeline error — **dumps the input as a `.poly` file and names
+  the file in the exception message** (`[input captured: ...]`). On by default; disable
   with `-Dtriangle.captureFailures=false`, direct with
   `-Dtriangle.captureDir=...`. That file is a ready-made regression fixture:
   drop it in `src/test/resources/regression/` and it is meshed and
@@ -100,10 +100,10 @@ rebuild (used by the structural tests).
   for the case history).
 - To capture *every* case, not just failures:
   `TriangleMeshers.capturing(mesher, "name")` with
-  `-Dtriangle.captureCases=true` writes a base-name-matched JSON pair per
-  call — the input before meshing, the output after it succeeds.
+  `-Dtriangle.captureCases=true` writes each call's input as a `.poly`
+  file before meshing.
 - Exploration harnesses: `./gradlew bench` (java-vs-JNA wall clock over
-  synthetic suites or a directory of captured JSON), `./gradlew jmh`
+  synthetic suites or a directory of captured `.poly` inputs), `./gradlew jmh`
   (statistically rigorous sweep of the Java mesher and all three bindings,
   saved to `build/jmh.json`), `./gradlew profile --args="<scenario> <s>"`
   (JFR recording of the pure-Java mesher; inspect with `jfr view hot-methods`).

@@ -1,19 +1,19 @@
 # Regression inputs
 
-These JSON inputs were added from consuming-program failures and divergences
+These `.poly` inputs were added from consuming-program failures and divergences
 found during java-vs-native meshing and downstream processing. They are kept
 here as focused regression fixtures so the same cases can be reproduced during
 development and test runs.
 
 ## Contract divergence: primary mesher (Java) produced an invalid mesh
 
-### `nested-c-sections-with-radii-2-materials.json`
+### `nested-c-sections-with-radii-2-materials.poly`
 
 Complex two-material geometry with many constrained segments and radiused
 features. The pure-Java mesher diverged from the structural mesh contract on
 this input, while the native reference remained the trusted baseline.
 
-### `rect-section-2-offset-triangles-2-materials.json`
+### `rect-section-2-offset-triangles-2-materials.poly`
 
 Small two-material section with an internal constrained boundary. The
 pure-Java mesher diverged from the structural mesh contract on this input.
@@ -22,7 +22,7 @@ as the more complex multi-material cases.
 
 ## Consuming program exception with both meshers
 
-### `eba-ex-problem-0-001-radii.json`
+### `eba-ex-problem-0-001-radii.poly`
 
 The consuming program threw:
 
@@ -35,23 +35,23 @@ assumption shared by both meshing paths.
 
 ## Downstream value differences after processing
 
-### `rectangle-frame-thick-1.json`
+### `rectangle-frame-thick-1.poly`
 
 Rectangle-frame case without a hole seed. The consuming program completed, but
 downstream computed values differed from the expected/native-based result.
 
-### `rectangle-frame-thick-with-hole.json`
+### `rectangle-frame-thick-with-hole.poly`
 
 Rectangle-frame case with a hole seed. The consuming program completed, but
 downstream computed values differed from the expected/native-based result.
 
-### `rectangle-frame-thin-1.json`
+### `rectangle-frame-thin-1.poly`
 
 Thin rectangle-frame case without a hole seed. The consuming program
 completed, but downstream computed values differed from the expected/native-based
 result.
 
-### `rectangle-frame-thin-with-hole.json`
+### `rectangle-frame-thin-with-hole.poly`
 
 Thin rectangle-frame case with a hole seed. The consuming program completed,
 but downstream computed values differed from the expected/native-based result.

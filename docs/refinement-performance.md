@@ -9,7 +9,7 @@ making that case *terminate*, the prerequisite; design record).
 ## 1. The benchmark and the result
 
 The driver throughout is the captured q=33 fine-hole case
-(`src/bench/resources/inputs/regression/rectangle-solid-with-hole.json`: a 2×1
+(`src/bench/resources/inputs/regression/rectangle-solid-with-hole.poly`: a 2×1
 rectangle with a 256-facet polygonal hole, region max area ≈ 0.00308,
 `minAngleDegrees = 33`). It is the input that first *diverged* (slice 5 fixed
 termination) and then merely *crawled*. Run it with:
@@ -18,8 +18,8 @@ termination) and then merely *crawled*. Run it with:
 gradlew bench --args="src/bench/resources/inputs/regression"
 ```
 
-(`loadDirectory` is non-recursive — point at the directory holding the `.json`.)
-The same document is also a frozen test fixture
+(`loadDirectory` is non-recursive — point at the directory holding the `.poly`.)
+The same input is also a frozen test fixture
 (`src/test/resources/regression/`): `JavaTriangleMesherTest`'s
 `refinesTheCapturedFineHoleRegressionAtQ33` meshes it and asserts a fully
 contract-valid result on every `gradlew test` run.

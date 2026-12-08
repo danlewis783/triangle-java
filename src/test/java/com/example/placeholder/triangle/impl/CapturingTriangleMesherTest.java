@@ -7,7 +7,7 @@ import com.example.placeholder.triangle.TriangleMesher;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.TriangleMeshers;
-import com.example.placeholder.triangle.io.TriangleJson;
+import com.example.placeholder.triangle.io.TrianglePoly;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,9 +22,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Opt-in capture-everything decorator: with {@code triangle.captureCases} set, each mesh() call dumps a
- * base-name-matched JSON pair - the input before meshing, the output after it succeeds. These tests enable capture
- * against a temp directory and restore the properties after.
+ * Opt-in capture-everything decorator: with {@code triangle.captureCases} set, each mesh() call dumps its input as a
+ * Triangle {@code .poly} file before meshing. These tests enable capture against a temp directory and restore the
+ * properties after.
  */
 class CapturingTriangleMesherTest {
 
@@ -65,29 +65,22 @@ class CapturingTriangleMesherTest {
     }
 
     @Test
-    void capturesInputAndOutputAsAMatchedPair() throws IOException {
+    void capturesTheInputAsAPolyFileThatReplaysToTheSameMesh() throws IOException {
         TriangleMesher m = TriangleMeshers.capturing(TriangleMeshers.javaMesher(), "java");
 
         TriangleMesherOutput returned = m.mesh(square());
 
         List<Path> files = listCaptures();
-        assertThat(files).hasSize(2);
-        Path inputDump = only(files, "-input.json");
-        Path outputDump = only(files, "-output.json");
-        assertThat(baseName(inputDump, "-input.json"))
-                .as("input and output dumps share the base name")
-                .isEqualTo(baseName(outputDump, "-output.json"));
-
-        /* Both dumps round-trip through the JSON reader. */
-        assertThat(TriangleJson.readInput(inputDump).numberOfPoints).isEqualTo(4);
-        TriangleMesherOutput replayed = TriangleJson.readOutput(outputDump);
-        assertThat(replayed.numberOfTriangles).isEqualTo(returned.numberOfTriangles);
+        assertThat(files).hasSize(1);
+        Path dump = files.get(0);
+        assertThat(dump.getFileName().toString()).endsWith("-java.poly");
+        TriangleMesherOutput replayed = TriangleMeshers.javaMesher().mesh(TrianglePoly.read(dump));
         assertThat(replayed.triangleList).isEqualTo(returned.triangleList);
         assertThat(replayed.pointList).isEqualTo(returned.pointList);
     }
 
     @Test
-    void aFailedMeshLeavesTheInputDumpWithNoOutputCounterpart() throws IOException {
+    void aFailedMeshStillLeavesTheInputDump() throws IOException {
         TriangleMesher m =
                 TriangleMeshers.capturing(
                         input -> {
@@ -99,7 +92,7 @@ class CapturingTriangleMesherTest {
 
         List<Path> files = listCaptures();
         assertThat(files).hasSize(1);
-        assertThat(files.get(0).getFileName().toString()).endsWith("-input.json");
+        assertThat(TrianglePoly.read(files.get(0)).numberOfPoints).isEqualTo(4);
     }
 
     @Test
@@ -118,21 +111,5 @@ class CapturingTriangleMesherTest {
             files.forEach(result::add);
             return result;
         }
-    }
-
-    private static Path only(List<Path> files, String suffix) {
-        List<Path> matches = new ArrayList<>();
-        for (Path p : files) {
-            if (p.getFileName().toString().endsWith(suffix)) {
-                matches.add(p);
-            }
-        }
-        assertThat(matches).as("exactly one *%s dump", suffix).hasSize(1);
-        return matches.get(0);
-    }
-
-    private static String baseName(Path path, String suffix) {
-        String name = path.getFileName().toString();
-        return name.substring(0, name.length() - suffix.length());
     }
 }
