@@ -1,9 +1,15 @@
 plugins {
     java
+    id("com.example.placeholder.google-java-format") version "0.1.1"
 }
 
 repositories {
     mavenCentral()
+}
+
+googleJavaFormat {
+    style = "aosp"
+    maxLineLength = 120
 }
 
 // Benchmark code lives in its own source set (src/bench/java): it is not part
