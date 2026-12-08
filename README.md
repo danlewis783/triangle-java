@@ -178,6 +178,17 @@ bundles them in the jar under `win32-x86-64/`, next to `triangle.dll`;
 `NativeLibraryLoader` copies each to a directory under `java.io.tmpdir` named by
 its hash and loads it from there.
 
+How fast each binding is, measured with `./gradlew jmh` (Java 8, 2 forks,
+2026-12-08):
+
+- **JNA and JNI** are within about 10% of each other, JNI ahead on refinement
+  and JNA on construction. Separately linked DLLs often differ that much in
+  code layout alone, so neither binding is faster.
+- **SWIG** is 5–30% slower than JNA, and 74% slower on the 50,000-point lattice
+  (`cdt-grid-50k`: 72 ms against 41 ms). Its array typemaps copy each array
+  several times, but that copying should cost only a few milliseconds, so the
+  size of the gap is not yet explained.
+
 ---
 
 ## Migration strategy
@@ -260,7 +271,7 @@ to learn that prefix.
   `JniTriangleMesherTest`, and `SwigTriangleMesherTest` check each binding's
   raw failure status.
 - `DecoratorsTest`, `DifferentialTest` — the decorators and the
-  java-vs-native fuzz.
+  java-vs-JNA fuzz.
 
 `ScenarioFixtures` holds the shared input scenarios (a port of the C
 `scenarios.c`); `MeshDump` parses the vendored reference meshes.
@@ -270,7 +281,8 @@ to learn that prefix.
 ## Benchmarks
 
 `./gradlew jmh` runs the JMH benchmarks of the Java mesher and all three native
-bindings, and writes the results to `build/jmh.json` as well as the console. `./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
+bindings, and writes the results to `build/jmh.json` as well as the console.
+`./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
 synthetic suites, or a directory of captured JSON inputs):
 
 ```
@@ -286,12 +298,20 @@ the refinement work) is catalogued — by geometry — in
 
 ## Limitations & possible follow-ups
 
-- **Performance.** Done, with no meaningful gap left to native. Filtered
+- **Performance.** Refinement is level with native Triangle; construction and
+  the hardest inputs are not. In JMH (Java 8, 2 forks, 2026-12-08), against
+  native Triangle through JNA, the refinement kernel takes 0.93–1.34× native's
+  time, construction 1.6–2.0×, the captured q=33 hole case 1.7×, the cocircular
+  256-gon and the thin annulus 2.7–2.9×, and the integer lattice 6×. On the
+  lattice, exact ties send predicates to the `BigDecimal` fallback; porting
+  Triangle's adaptive predicates was measured and rejected (§7.3 of
+  [docs/refinement-performance.md](docs/refinement-performance.md)). Filtered
   predicates (fast `double` estimate with an exact `BigDecimal` fallback),
   incremental refinement (local Bowyer–Watson insertion), maintained triangle
   adjacency (O(cavity) insertion), a worst-first bad-triangle queue, and a
   maintained encroachment index together took the hard q=33 fine-hole case from
-  74 s to ~0.17 s — ~1.6× native, and *below* native's triangle count. On size we
+  74 s to ~0.17 s in that work's measurements, with *fewer* triangles than
+  native. On size we
   measured java-vs-native counts across the suite and sit at parity or below
   native almost everywhere, so free-vertex deletion (Chew) was evaluated and
   deliberately **not** pursued — high-risk for no measured benefit. The full path,

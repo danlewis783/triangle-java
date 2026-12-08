@@ -380,3 +380,32 @@ measured in §7.3. The JMH sweep now covers the regimes that used to be
 invisible: `cdt-grid-50k` (exactly-degenerate predicates and T-junction
 normalization in construction) and `ref-hole/circle/rings-q33` (captured
 refinement cases).
+
+### 7.5 Re-measured (2026-12-08)
+
+The full `./gradlew jmh` sweep (Java 8, 2 forks, 3 warmup and 5 measured
+iterations), against native Triangle through JNA:
+
+| Scenario | Java (ms) | Native (ms) | Ratio | §7.4 |
+|---|---|---|---|---|
+| `cdt-1k` | 1.19 | 0.605 | 2.0× | ~2.2× |
+| `cdt-10k` | 13.0 | 7.43 | 1.75× | ~2.2× |
+| `cdt-50k` | 68.9 | 42.5 | 1.6× | ~2.2× |
+| `cdt-grid-50k` | 247 | 41.3 | 6.0× | ~6× |
+| `qual-a1e-2` | 0.103 | 0.077 | 1.3× | ~1.3–1.5× |
+| `qual-a1e-3` | 0.984 | 1.06 ± 0.46 | 0.93× | ~1.3–1.5× |
+| `qual-a1e-4` | 10.4 | 10.9 | 0.95× | ~1.3–1.5× |
+| `ref-hole-q33` | 2.81 | 1.63 | 1.7× | ~1.9× |
+| `ref-circle-q33` | 2.57 | 0.895 | 2.9× | ~4.5× |
+| `ref-rings-q33` | 12.3 | 4.59 | 2.7× | ~3.3× |
+
+Every ratio has held or improved. The refinement kernel is now level with
+native at the larger sizes, and construction shrinks toward 1.6× as inputs
+grow. The lattice is unchanged at 6×, as §7.3 predicts with the adaptive
+predicates removed. The cocircular family is still the largest premium after
+the lattice.
+
+The absolute times in §1 (~0.17 s for the q=33 hole case against native's
+~105 ms) came from that work's harness. In this sweep the same input takes
+2.8 ms against 1.6 ms. The ratio agrees, but compare absolute times only
+within one setup.

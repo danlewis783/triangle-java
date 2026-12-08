@@ -100,9 +100,10 @@ rebuild (used by the structural tests).
   `TriangleMeshers.capturing(mesher, "name")` with
   `-Dtriangle.captureCases=true` writes a base-name-matched JSON pair per
   call — the input before meshing, the output after it succeeds.
-- Exploration harnesses: `./gradlew bench` (java-vs-native wall clock over
+- Exploration harnesses: `./gradlew bench` (java-vs-JNA wall clock over
   synthetic suites or a directory of captured JSON), `./gradlew jmh`
-  (statistically rigorous sweep), `./gradlew profile --args="<scenario> <s>"`
+  (statistically rigorous sweep of the Java mesher and all three bindings,
+  saved to `build/jmh.json`), `./gradlew profile --args="<scenario> <s>"`
   (JFR recording of the pure-Java mesher; inspect with `jfr view hot-methods`).
 
 ## Performance posture
