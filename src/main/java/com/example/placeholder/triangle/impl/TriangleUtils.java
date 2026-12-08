@@ -1,33 +1,28 @@
 package com.example.placeholder.triangle.impl;
 
 import com.example.placeholder.triangle.TriangleMesherOutput;
+
 import java.util.Arrays;
 
 /**
- * Emits a triangle arena into the flat public output form: drops dead slots and
- * remaps every neighbour id from slot indexing to the compacted output
- * indexing. The shared output tail of both the constrained-Delaunay build
- * ({@link CdtResult#toOutput}) and the refinement mesh
- * ({@code IncrementalCdt.toOutput}).
- * <p>
- * A dead slot's remap entry stays -1, so a neighbour that points at one - a
- * carved-away slot in the build, never a live triangle's neighbour in
- * refinement - collapses to a boundary (-1) for free, which is why both callers
- * can share this.
+ * Emits a triangle arena into the flat public output form: drops dead slots and remaps every neighbour id from slot
+ * indexing to the compacted output indexing. The shared output tail of both the constrained-Delaunay build ({@link
+ * CdtResult#toOutput}) and the refinement mesh ({@code IncrementalCdt.toOutput}).
+ *
+ * <p>A dead slot's remap entry stays -1, so a neighbour that points at one - a carved-away slot in the build, never a
+ * live triangle's neighbour in refinement - collapses to a boundary (-1) for free, which is why both callers can share
+ * this.
  */
 final class TriangleUtils {
 
-    private TriangleUtils() {
-    }
+    private TriangleUtils() {}
 
     /**
-     * Fill {@code out}'s triangle fields ({@code numberOfTriangles},
-     * {@code triangleList}, {@code neighborList}, and - when {@code hasAttr} -
-     * {@code triangleAttributeList}) with {@code tris}'s live slots in slot
-     * order, neighbour ids remapped to the compacted indexing.
+     * Fill {@code out}'s triangle fields ({@code numberOfTriangles}, {@code triangleList}, {@code neighborList}, and -
+     * when {@code hasAttr} - {@code triangleAttributeList}) with {@code tris}'s live slots in slot order, neighbour ids
+     * remapped to the compacted indexing.
      */
-    static void writeTriangles(FlatTriangleList tris, boolean hasAttr,
-                               TriangleMesherOutput out) {
+    static void writeTriangles(FlatTriangleList tris, boolean hasAttr, TriangleMesherOutput out) {
         int[] remap = new int[tris.slotCount()];
         Arrays.fill(remap, -1);
         int n = 0;

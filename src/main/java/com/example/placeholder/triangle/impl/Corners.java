@@ -1,12 +1,10 @@
 package com.example.placeholder.triangle.impl;
 
 /**
- * The three CCW corner vertex indices of a triangle at the phase boundary
- * between the initial Delaunay ({@link DelaunayTriangulator}) and constraint
- * recovery ({@link ConstrainedDelaunayTriangulator}): the handoff carries only
- * corners, since the consumer derives adjacency and attributes itself. Hence
- * immutable, and deliberately distinct from {@link FlatTriangleList}, the
- * arena that additionally maintains neighbour links and a region attribute.
+ * The three CCW corner vertex indices of a triangle at the phase boundary between the initial Delaunay ({@link
+ * DelaunayTriangulator}) and constraint recovery ({@link ConstrainedDelaunayTriangulator}): the handoff carries only
+ * corners, since the consumer derives adjacency and attributes itself. Hence immutable, and deliberately distinct from
+ * {@link FlatTriangleList}, the arena that additionally maintains neighbour links and a region attribute.
  */
 final class Corners {
 

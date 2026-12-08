@@ -5,6 +5,7 @@ import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -12,20 +13,19 @@ import java.nio.file.Path;
 
 /**
  * JSON reader/writer for benchmark fixtures and captured cases.
- * <p>
- * The on-disk format is a versioned document wrapper around
- * `TriangleMesherInput` or `TriangleMesherOutput`, not raw Java
- * serialization. Reads validate the document type, version, and DTO
- * array/count consistency before returning the payload object.
+ *
+ * <p>The on-disk format is a versioned document wrapper around `TriangleMesherInput` or `TriangleMesherOutput`, not raw
+ * Java serialization. Reads validate the document type, version, and DTO array/count consistency before returning the
+ * payload object.
  */
 public final class TriangleJson {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper()
-            .setSerializationInclusion(JsonInclude.Include.NON_NULL)
-            .enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper()
+                    .setSerializationInclusion(JsonInclude.Include.NON_NULL)
+                    .enable(SerializationFeature.INDENT_OUTPUT);
 
-    private TriangleJson() {
-    }
+    private TriangleJson() {}
 
     public static TriangleMesherInput readInput(Path path) {
         TriangleMesherInputDocument doc = readInputDocument(path);
@@ -37,8 +37,7 @@ public final class TriangleJson {
 
     public static TriangleMesherInputDocument readInputDocument(Path path) {
         try {
-            TriangleMesherInputDocument doc =
-                    MAPPER.readValue(path.toFile(), TriangleMesherInputDocument.class);
+            TriangleMesherInputDocument doc = MAPPER.readValue(path.toFile(), TriangleMesherInputDocument.class);
             validate(doc);
             return doc;
         } catch (IOException e) {
@@ -73,8 +72,7 @@ public final class TriangleJson {
 
     public static TriangleMesherOutputDocument readOutputDocument(Path path) {
         try {
-            TriangleMesherOutputDocument doc =
-                    MAPPER.readValue(path.toFile(), TriangleMesherOutputDocument.class);
+            TriangleMesherOutputDocument doc = MAPPER.readValue(path.toFile(), TriangleMesherOutputDocument.class);
             validate(doc);
             return doc;
         } catch (IOException e) {
@@ -124,28 +122,29 @@ public final class TriangleJson {
 
         if (pointList.length != in.numberOfPoints * 2) {
             throw new IllegalArgumentException(
-                    "pointList length " + pointList.length + " does not match numberOfPoints "
-                            + in.numberOfPoints);
+                    "pointList length " + pointList.length + " does not match numberOfPoints " + in.numberOfPoints);
         }
         if (segmentList.length != in.numberOfSegments * 2) {
             throw new IllegalArgumentException(
-                    "segmentList length " + segmentList.length + " does not match numberOfSegments "
+                    "segmentList length "
+                            + segmentList.length
+                            + " does not match numberOfSegments "
                             + in.numberOfSegments);
         }
         if (segmentMarkerList.length != 0 && segmentMarkerList.length != in.numberOfSegments) {
             throw new IllegalArgumentException(
-                    "segmentMarkerList length " + segmentMarkerList.length
-                            + " does not match numberOfSegments " + in.numberOfSegments);
+                    "segmentMarkerList length "
+                            + segmentMarkerList.length
+                            + " does not match numberOfSegments "
+                            + in.numberOfSegments);
         }
         if (holeList.length != in.numberOfHoles * 2) {
             throw new IllegalArgumentException(
-                    "holeList length " + holeList.length + " does not match numberOfHoles "
-                            + in.numberOfHoles);
+                    "holeList length " + holeList.length + " does not match numberOfHoles " + in.numberOfHoles);
         }
         if (regionList.length != in.numberOfRegions * 4) {
             throw new IllegalArgumentException(
-                    "regionList length " + regionList.length + " does not match numberOfRegions "
-                            + in.numberOfRegions);
+                    "regionList length " + regionList.length + " does not match numberOfRegions " + in.numberOfRegions);
         }
     }
 
@@ -172,35 +171,42 @@ public final class TriangleJson {
 
         if (pointList.length != out.numberOfPoints * 2) {
             throw new IllegalArgumentException(
-                    "pointList length " + pointList.length + " does not match numberOfPoints "
-                            + out.numberOfPoints);
+                    "pointList length " + pointList.length + " does not match numberOfPoints " + out.numberOfPoints);
         }
         if (triangleList.length != out.numberOfTriangles * 3) {
             throw new IllegalArgumentException(
-                    "triangleList length " + triangleList.length
-                            + " does not match numberOfTriangles " + out.numberOfTriangles);
+                    "triangleList length "
+                            + triangleList.length
+                            + " does not match numberOfTriangles "
+                            + out.numberOfTriangles);
         }
         if (neighborList.length != out.numberOfTriangles * 3) {
             throw new IllegalArgumentException(
-                    "neighborList length " + neighborList.length
-                            + " does not match numberOfTriangles " + out.numberOfTriangles);
+                    "neighborList length "
+                            + neighborList.length
+                            + " does not match numberOfTriangles "
+                            + out.numberOfTriangles);
         }
-        if (out.triangleAttributeList != null
-                && out.triangleAttributeList.length != out.numberOfTriangles) {
+        if (out.triangleAttributeList != null && out.triangleAttributeList.length != out.numberOfTriangles) {
             throw new IllegalArgumentException(
-                    "triangleAttributeList length " + out.triangleAttributeList.length
-                            + " does not match numberOfTriangles " + out.numberOfTriangles);
+                    "triangleAttributeList length "
+                            + out.triangleAttributeList.length
+                            + " does not match numberOfTriangles "
+                            + out.numberOfTriangles);
         }
         if (out.segmentList != null && out.segmentList.length != out.numberOfSegments * 2) {
             throw new IllegalArgumentException(
-                    "segmentList length " + out.segmentList.length
-                            + " does not match numberOfSegments " + out.numberOfSegments);
+                    "segmentList length "
+                            + out.segmentList.length
+                            + " does not match numberOfSegments "
+                            + out.numberOfSegments);
         }
-        if (out.segmentMarkerList != null
-                && out.segmentMarkerList.length != out.numberOfSegments) {
+        if (out.segmentMarkerList != null && out.segmentMarkerList.length != out.numberOfSegments) {
             throw new IllegalArgumentException(
-                    "segmentMarkerList length " + out.segmentMarkerList.length
-                            + " does not match numberOfSegments " + out.numberOfSegments);
+                    "segmentMarkerList length "
+                            + out.segmentMarkerList.length
+                            + " does not match numberOfSegments "
+                            + out.numberOfSegments);
         }
     }
 }

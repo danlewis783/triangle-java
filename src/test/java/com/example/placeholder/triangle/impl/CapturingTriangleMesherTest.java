@@ -8,27 +8,27 @@ import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.TriangleMeshers;
 import com.example.placeholder.triangle.io.TriangleJson;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Opt-in capture-everything decorator: with {@code triangle.captureCases} set,
- * each mesh() call dumps a base-name-matched JSON pair - the input before
- * meshing, the output after it succeeds. These tests enable capture against a
- * temp directory and restore the properties after.
+ * Opt-in capture-everything decorator: with {@code triangle.captureCases} set, each mesh() call dumps a
+ * base-name-matched JSON pair - the input before meshing, the output after it succeeds. These tests enable capture
+ * against a temp directory and restore the properties after.
  */
 class CapturingTriangleMesherTest {
 
-    @TempDir
-    Path captureDir;
+    @TempDir Path captureDir;
 
     private String oldEnabled;
     private String oldDir;
@@ -55,10 +55,10 @@ class CapturingTriangleMesherTest {
 
     private static TriangleMesherInput square() {
         TriangleMesherInput in = new TriangleMesherInput();
-        in.pointList = new double[]{0, 0, 1, 0, 1, 1, 0, 1};
+        in.pointList = new double[] {0, 0, 1, 0, 1, 1, 0, 1};
         in.numberOfPoints = 4;
-        in.segmentList = new int[]{0, 1, 1, 2, 2, 3, 3, 0};
-        in.segmentMarkerList = new int[]{1, 1, 1, 1};
+        in.segmentList = new int[] {0, 1, 1, 2, 2, 3, 3, 0};
+        in.segmentMarkerList = new int[] {1, 1, 1, 1};
         in.numberOfSegments = 4;
         in.quiet = true;
         return in;
@@ -88,8 +88,12 @@ class CapturingTriangleMesherTest {
 
     @Test
     void aFailedMeshLeavesTheInputDumpWithNoOutputCounterpart() throws IOException {
-        TriangleMesher m = TriangleMeshers.capturing(
-                input -> { throw new IllegalStateException("boom"); }, "java");
+        TriangleMesher m =
+                TriangleMeshers.capturing(
+                        input -> {
+                            throw new IllegalStateException("boom");
+                        },
+                        "java");
 
         assertThatThrownBy(() -> m.mesh(square())).hasMessage("boom");
 

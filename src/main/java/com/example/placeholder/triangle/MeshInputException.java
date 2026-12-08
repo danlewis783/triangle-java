@@ -1,16 +1,16 @@
 package com.example.placeholder.triangle;
 
 import com.google.common.collect.ImmutableList;
+
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /**
- * Thrown when a mesher input fails the input contract (see
- * {@code com.example.placeholder.triangle.contract.InputValidator}) - the fail-fast
- * counterpart of {@link MeshContractException}, raised before any meshing
- * happens. Carries the list of violation messages, each naming the offending
- * field or element.
+ * Thrown when a mesher input fails the input contract (see {@code
+ * com.example.placeholder.triangle.contract.InputValidator}) - the fail-fast counterpart of {@link
+ * MeshContractException}, raised before any meshing happens. Carries the list of violation messages, each naming the
+ * offending field or element.
  */
 public class MeshInputException extends IllegalArgumentException {
 
@@ -29,8 +29,10 @@ public class MeshInputException extends IllegalArgumentException {
         return violations;
     }
 
-    /** Attach the post-mortem input-capture location (set once, by the failure
-        capture machinery); it is appended to {@link #getMessage()}. */
+    /**
+     * Attach the post-mortem input-capture location (set once, by the failure capture machinery); it is appended to
+     * {@link #getMessage()}.
+     */
     public void attachCapture(String path) {
         if (capturePath == null) {
             capturePath = path;
@@ -45,7 +47,6 @@ public class MeshInputException extends IllegalArgumentException {
     @Override
     public @Nullable String getMessage() {
         String path = capturePath;
-        return path == null ? super.getMessage()
-                : super.getMessage() + " [input captured: " + path + "]";
+        return path == null ? super.getMessage() : super.getMessage() + " [input captured: " + path + "]";
     }
 }

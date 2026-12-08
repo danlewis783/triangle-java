@@ -3,6 +3,7 @@ package com.example.placeholder.triangle.bench;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.io.TriangleJson;
 import com.example.placeholder.triangle.io.TriangleMesherInputDocument;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -15,22 +16,19 @@ import java.util.stream.Stream;
 
 /**
  * Loads benchmark mesher inputs from JSON files.
- * <p>
- * Each file is expected to be a versioned `triangle-mesher-input` document.
- * The benchmark name comes from the document `name` when present, otherwise
- * from the file name without the `.json` suffix.
+ *
+ * <p>Each file is expected to be a versioned `triangle-mesher-input` document. The benchmark name comes from the
+ * document `name` when present, otherwise from the file name without the `.json` suffix.
  */
 public final class BenchmarkInputs {
 
     private static final long SYNTHETIC_SEED = 1L;
 
-    private BenchmarkInputs() {
-    }
+    private BenchmarkInputs() {}
 
     /**
-     * A unit square (4 boundary corners joined by segments) with {@code interior}
-     * pseudo-random interior points and optional angle bound {@code q}. Seeded, so
-     * the point cloud is reproducible across runs and builds.
+     * A unit square (4 boundary corners joined by segments) with {@code interior} pseudo-random interior points and
+     * optional angle bound {@code q}. Seeded, so the point cloud is reproducible across runs and builds.
      */
     public static TriangleMesherInput square(int interior, double q) {
         Random rng = new Random(SYNTHETIC_SEED);
@@ -53,8 +51,8 @@ public final class BenchmarkInputs {
         TriangleMesherInput in = new TriangleMesherInput();
         in.pointList = pts;
         in.numberOfPoints = n;
-        in.segmentList = new int[]{0, 1, 1, 2, 2, 3, 3, 0};
-        in.segmentMarkerList = new int[]{1, 1, 1, 1};
+        in.segmentList = new int[] {0, 1, 1, 2, 2, 3, 3, 0};
+        in.segmentMarkerList = new int[] {1, 1, 1, 1};
         in.numberOfSegments = 4;
         in.minAngleDegrees = q;
         in.quiet = true;
@@ -62,24 +60,21 @@ public final class BenchmarkInputs {
     }
 
     /**
-     * {@link #square} plus a single centre region seed carrying a maximum-area
-     * constraint - the simplest way to force significantly more refinement than
-     * the point-only synthetic cases (smaller {@code maxArea} => more triangles).
+     * {@link #square} plus a single centre region seed carrying a maximum-area constraint - the simplest way to force
+     * significantly more refinement than the point-only synthetic cases (smaller {@code maxArea} => more triangles).
      */
     public static TriangleMesherInput squareWithRegionArea(int interior, double q, double maxArea) {
         TriangleMesherInput in = square(interior, q);
-        in.regionList = new double[]{0.5, 0.5, 1.0, maxArea};
+        in.regionList = new double[] {0.5, 0.5, 1.0, maxArea};
         in.numberOfRegions = 1;
         return in;
     }
 
     /**
-     * A {@code side x side} integer lattice of points (plus its four corner
-     * segments as the boundary), no refinement. Grid points make collinear and
-     * cocircular predicate ties the common case rather than the exception, so
-     * this is the construction-time stress case for the exact predicate
-     * fallback and the T-junction normalization - paths random point clouds
-     * almost never take.
+     * A {@code side x side} integer lattice of points (plus its four corner segments as the boundary), no refinement.
+     * Grid points make collinear and cocircular predicate ties the common case rather than the exception, so this is
+     * the construction-time stress case for the exact predicate fallback and the T-junction normalization - paths
+     * random point clouds almost never take.
      */
     public static TriangleMesherInput grid(int side) {
         int n = side * side;
@@ -99,8 +94,8 @@ public final class BenchmarkInputs {
         TriangleMesherInput in = new TriangleMesherInput();
         in.pointList = pts;
         in.numberOfPoints = n;
-        in.segmentList = new int[]{c00, c01, c01, c11, c11, c10, c10, c00};
-        in.segmentMarkerList = new int[]{1, 1, 1, 1};
+        in.segmentList = new int[] {c00, c01, c01, c11, c11, c10, c10, c00};
+        in.segmentMarkerList = new int[] {1, 1, 1, 1};
         in.numberOfSegments = 4;
         in.minAngleDegrees = 0;
         in.quiet = true;
@@ -129,17 +124,13 @@ public final class BenchmarkInputs {
     private static NamedInput loadOne(Path path) {
         TriangleMesherInputDocument doc = TriangleJson.readInputDocument(path);
         String fileName = path.getFileName().toString();
-        String name = doc.name != null && !doc.name.trim().isEmpty()
-                ? doc.name.trim()
-                : stripJsonSuffix(fileName);
+        String name = doc.name != null && !doc.name.trim().isEmpty() ? doc.name.trim() : stripJsonSuffix(fileName);
         TriangleMesherInput input = doc.input;
         return new NamedInput(name, input, path);
     }
 
     private static String stripJsonSuffix(String fileName) {
-        return fileName.endsWith(".json")
-                ? fileName.substring(0, fileName.length() - ".json".length())
-                : fileName;
+        return fileName.endsWith(".json") ? fileName.substring(0, fileName.length() - ".json".length()) : fileName;
     }
 
     public static final class NamedInput {

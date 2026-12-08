@@ -4,6 +4,7 @@ import com.example.placeholder.triangle.TriangleMesher;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.io.TriangleJson;
+
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
@@ -12,15 +13,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Decorator that captures mesher inputs and outputs as JSON when enabled by
- * system property.
- * <p>
- * Enable with `-Dtriangle.captureCases=true`. The capture directory is taken
- * from `-Dtriangle.captureDir=...`; if absent, a directory under
- * `java.io.tmpdir` is used. Each call writes a base-name-matched pair: the
- * input before meshing (so a crash still leaves the repro on disk) and the
- * output once the delegate returns, so a failed mesh leaves an input dump
- * with no output counterpart.
+ * Decorator that captures mesher inputs and outputs as JSON when enabled by system property.
+ *
+ * <p>Enable with `-Dtriangle.captureCases=true`. The capture directory is taken from `-Dtriangle.captureDir=...`; if
+ * absent, a directory under `java.io.tmpdir` is used. Each call writes a base-name-matched pair: the input before
+ * meshing (so a crash still leaves the repro on disk) and the output once the delegate returns, so a failed mesh leaves
+ * an input dump with no output counterpart.
  */
 public final class CapturingTriangleMesher implements TriangleMesher {
 
@@ -28,8 +26,7 @@ public final class CapturingTriangleMesher implements TriangleMesher {
     static final String CAPTURE_DIR_PROPERTY = "triangle.captureDir";
 
     private static final AtomicLong SEQUENCE = new AtomicLong();
-    private static final DateTimeFormatter TIMESTAMP =
-            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
+    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
 
     private final TriangleMesher delegate;
     private final boolean enabled;

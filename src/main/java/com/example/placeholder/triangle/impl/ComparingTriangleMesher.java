@@ -12,9 +12,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Runs both meshers sequentially on the same input and returns the primary mesh.
- * Reports contract violations from either mesher, or differences between valid
- * meshes after normalizing node, element, segment and corner ordering.
+ * Runs both meshers sequentially on the same input and returns the primary mesh. Reports contract violations from
+ * either mesher, or differences between valid meshes after normalizing node, element, segment and corner ordering.
  */
 public final class ComparingTriangleMesher implements TriangleMesher {
 
@@ -22,8 +21,8 @@ public final class ComparingTriangleMesher implements TriangleMesher {
     private final TriangleMesher reference;
     private final Consumer<List<String>> differencesHandler;
 
-    public ComparingTriangleMesher(TriangleMesher primary, TriangleMesher reference,
-                                   Consumer<List<String>> differencesHandler) {
+    public ComparingTriangleMesher(
+            TriangleMesher primary, TriangleMesher reference, Consumer<List<String>> differencesHandler) {
         this.primary = Objects.requireNonNull(primary, "primary");
         this.reference = Objects.requireNonNull(reference, "reference");
         this.differencesHandler = Objects.requireNonNull(differencesHandler, "differencesHandler");

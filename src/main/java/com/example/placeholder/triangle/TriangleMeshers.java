@@ -11,14 +11,12 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Factory for {@link TriangleMesher} implementations and decorators. The
- * consumer depends only on this and {@link TriangleMesher}; the concrete
- * implementations stay in {@code com.example.placeholder.triangle.impl}.
+ * Factory for {@link TriangleMesher} implementations and decorators. The consumer depends only on this and {@link
+ * TriangleMesher}; the concrete implementations stay in {@code com.example.placeholder.triangle.impl}.
  */
 public final class TriangleMeshers {
 
-    private TriangleMeshers() {
-    }
+    private TriangleMeshers() {}
 
     /** The native (JNA) Triangle implementation. */
     public static TriangleMesher nativeMesher() {
@@ -42,39 +40,38 @@ public final class TriangleMeshers {
 
     /** Validates both outputs and throws when their meshes differ after normalizing ordering. */
     public static TriangleMesher comparing(TriangleMesher primary, TriangleMesher reference) {
-        return comparing(primary, reference, differences -> {
-            throw new MeshContractException("mesher outputs differ", differences);
-        });
+        return comparing(
+                primary,
+                reference,
+                differences -> {
+                    throw new MeshContractException("mesher outputs differ", differences);
+                });
     }
 
     /** Reports validation or mesh differences through a handler and returns the primary output. */
-    public static TriangleMesher comparing(TriangleMesher primary, TriangleMesher reference,
-                                          Consumer<List<String>> differencesHandler) {
+    public static TriangleMesher comparing(
+            TriangleMesher primary, TriangleMesher reference, Consumer<List<String>> differencesHandler) {
         return new ComparingTriangleMesher(primary, reference, differencesHandler);
     }
 
     /**
-     * Run {@code primary} against {@code reference}, throwing if the primary
-     * mesh violates the contract (strict shadow mode).
+     * Run {@code primary} against {@code reference}, throwing if the primary mesh violates the contract (strict shadow
+     * mode).
      */
-    public static TriangleMesher differential(TriangleMesher primary,
-                                              TriangleMesher reference) {
+    public static TriangleMesher differential(TriangleMesher primary, TriangleMesher reference) {
         return differential(primary, reference, throwingDivergenceHandler());
     }
 
     /** Run {@code primary} against {@code reference} with a custom divergence handler. */
-    public static TriangleMesher differential(TriangleMesher primary,
-                                              TriangleMesher reference,
-                                              DivergenceHandler handler) {
+    public static TriangleMesher differential(
+            TriangleMesher primary, TriangleMesher reference, DivergenceHandler handler) {
         return new DifferentialTriangleMesher(primary, reference, handler);
     }
 
     /** A {@link DivergenceHandler} that throws {@link MeshContractException}. */
     public static DivergenceHandler throwingDivergenceHandler() {
         return (input, primaryViolations, referenceViolations) -> {
-            throw new MeshContractException(
-                    "primary mesher diverged from the contract", primaryViolations);
+            throw new MeshContractException("primary mesher diverged from the contract", primaryViolations);
         };
     }
-
 }

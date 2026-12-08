@@ -2,21 +2,20 @@ package com.example.placeholder.triangle;
 
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Input to {@link TriangleMesher}: a planar straight-line graph plus options.
- * <p>
- * Plain-data fields (interleaved primitive arrays) so this type is both the
- * natural Java model and a clean marshalling boundary for the native adapter.
- * Coordinate arrays are interleaved {@code x0,y0,x1,y1,...}; index arrays are
- * zero-based into the point list.
- * <p>
- * Prefer {@link #builder()} over populating the fields by hand: the builder
- * derives every count from what was added, so the count/array mismatches the
- * input contract rejects cannot be constructed.
+ *
+ * <p>Plain-data fields (interleaved primitive arrays) so this type is both the natural Java model and a clean
+ * marshalling boundary for the native adapter. Coordinate arrays are interleaved {@code x0,y0,x1,y1,...}; index arrays
+ * are zero-based into the point list.
+ *
+ * <p>Prefer {@link #builder()} over populating the fields by hand: the builder derives every count from what was added,
+ * so the count/array mismatches the input contract rejects cannot be constructed.
  */
-@SuppressWarnings("NotNullFieldNotInitialized")   // IntelliJ; mutable bag: the caller populates the fields
+@SuppressWarnings("NotNullFieldNotInitialized") // IntelliJ; mutable bag: the caller populates the fields
 public final class TriangleMesherInput {
 
     /** Point coordinates, interleaved: {@code x0,y0,x1,y1,...} (length 2*N). */
@@ -50,10 +49,9 @@ public final class TriangleMesherInput {
     }
 
     /**
-     * Fluent construction of a {@link TriangleMesherInput} without hand-packing
-     * parallel arrays: {@link #point} returns the new point's index for wiring
-     * segments, and {@link #build} derives all counts. Quiet mode defaults to
-     * on (a library should not print).
+     * Fluent construction of a {@link TriangleMesherInput} without hand-packing parallel arrays: {@link #point} returns
+     * the new point's index for wiring segments, and {@link #build} derives all counts. Quiet mode defaults to on (a
+     * library should not print).
      *
      * <pre>{@code
      * TriangleMesherInput.Builder b = TriangleMesherInput.builder();
@@ -75,8 +73,7 @@ public final class TriangleMesherInput {
         private double minAngleDegrees;
         private boolean quiet = true;
 
-        private Builder() {
-        }
+        private Builder() {}
 
         /** Add a point; returns its index, for wiring segments. */
         public int point(double x, double y) {
@@ -85,14 +82,12 @@ public final class TriangleMesherInput {
             return points.size() / 2 - 1;
         }
 
-        /** Add an unmarked segment (marker 0) between point indices {@code a}
-            and {@code b}. */
+        /** Add an unmarked segment (marker 0) between point indices {@code a} and {@code b}. */
         public Builder segment(int a, int b) {
             return segment(a, b, 0);
         }
 
-        /** Add a segment between point indices {@code a} and {@code b} carrying
-            {@code marker}. */
+        /** Add a segment between point indices {@code a} and {@code b} carrying {@code marker}. */
         public Builder segment(int a, int b, int marker) {
             segments.add(a);
             segments.add(b);
@@ -107,8 +102,10 @@ public final class TriangleMesherInput {
             return this;
         }
 
-        /** Seed the region containing {@code (x, y)} with {@code attribute} and,
-            when {@code maxArea > 0}, a per-region maximum triangle area. */
+        /**
+         * Seed the region containing {@code (x, y)} with {@code attribute} and, when {@code maxArea > 0}, a per-region
+         * maximum triangle area.
+         */
         public Builder region(double x, double y, double attribute, double maxArea) {
             regions.add(x);
             regions.add(y);

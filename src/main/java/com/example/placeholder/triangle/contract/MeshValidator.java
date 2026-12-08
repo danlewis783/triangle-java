@@ -3,6 +3,7 @@ package com.example.placeholder.triangle.contract;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.predicate.Predicates;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,43 +12,36 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Checks that a mesh satisfies the structural contract the consumer depends on
- * - not byte-for-byte identity with any particular triangulator. This is the
- * acceptance bar for any {@link com.example.placeholder.triangle.TriangleMesher}
+ * Checks that a mesh satisfies the structural contract the consumer depends on - not byte-for-byte identity with any
+ * particular triangulator. This is the acceptance bar for any {@link com.example.placeholder.triangle.TriangleMesher}
  * implementation: produce <em>a</em> valid mesh meeting these invariants.
- * <p>
- * Invariants:
+ *
+ * <p>Invariants:
+ *
  * <ol>
- *   <li>topological validity - manifold mesh, non-degenerate triangles with
- *       consistent orientation, indices in range;</li>
- *   <li>neighbour-slot semantics - {@code neighbor[i][j]} is across the edge
- *       opposite corner {@code j}; adjacency symmetric;</li>
- *   <li>constrained Delaunay - every interior non-segment edge is locally
- *       Delaunay (empty circumcircle);</li>
- *   <li>segment recovery - every output segment is a real mesh edge;</li>
- *   <li>holes &amp; regions - no triangle covers an input hole point, and the
- *       region attribute is constant across every non-segment interior edge;</li>
- *   <li>quality - minimum triangle angle &ge; the requested bound, except
- *       triangles wedged on a concentric shell across a join of two input
- *       segments (the Miller-Pav-Walkington rule): an input angle smaller than
- *       the bound cannot be refined away, and both meshers deliberately leave
- *       exactly those triangles.</li>
+ *   <li>topological validity - manifold mesh, non-degenerate triangles with consistent orientation, indices in range;
+ *   <li>neighbour-slot semantics - {@code neighbor[i][j]} is across the edge opposite corner {@code j}; adjacency
+ *       symmetric;
+ *   <li>constrained Delaunay - every interior non-segment edge is locally Delaunay (empty circumcircle);
+ *   <li>segment recovery - every output segment is a real mesh edge;
+ *   <li>holes &amp; regions - no triangle covers an input hole point, and the region attribute is constant across every
+ *       non-segment interior edge;
+ *   <li>quality - minimum triangle angle &ge; the requested bound, except triangles wedged on a concentric shell across
+ *       a join of two input segments (the Miller-Pav-Walkington rule): an input angle smaller than the bound cannot be
+ *       refined away, and both meshers deliberately leave exactly those triangles.
  * </ol>
- * <p>
- * Geometry uses the robust {@link Predicates}, so the checks themselves are
- * exact. Dual-use: the validating/differential decorators call this at runtime;
- * the tests call it as the acceptance oracle.
+ *
+ * <p>Geometry uses the robust {@link Predicates}, so the checks themselves are exact. Dual-use: the
+ * validating/differential decorators call this at runtime; the tests call it as the acceptance oracle.
  */
 public final class MeshValidator {
 
     private static final double ANGLE_TOLERANCE_DEG = 0.05;
 
-    private MeshValidator() {
-    }
+    private MeshValidator() {}
 
     /** Returns the list of contract violations; empty if the mesh is valid. */
-    public static List<String> validate(TriangleMesherOutput o,
-                                        TriangleMesherInput in) {
+    public static List<String> validate(TriangleMesherOutput o, TriangleMesherInput in) {
         List<String> v = new ArrayList<>();
         checkTopology(o, v);
         checkNeighbors(o, v);
@@ -78,8 +72,7 @@ public final class MeshValidator {
     }
 
     private static boolean triHas(TriangleMesherOutput o, int tri, int v) {
-        return corner(o, tri, 0) == v || corner(o, tri, 1) == v
-                || corner(o, tri, 2) == v;
+        return corner(o, tri, 0) == v || corner(o, tri, 1) == v || corner(o, tri, 2) == v;
     }
 
     private static int apexOf(TriangleMesherOutput o, int tri, int u, int v) {
@@ -118,8 +111,7 @@ public final class MeshValidator {
                 v.add("topology: tri " + i + " has a repeated corner");
                 continue;
             }
-            int s = Predicates.orient2d(x(o, a), y(o, a), x(o, b), y(o, b),
-                    x(o, c), y(o, c));
+            int s = Predicates.orient2d(x(o, a), y(o, a), x(o, b), y(o, b), x(o, c), y(o, c));
             if (s == 0) {
                 v.add("topology: tri " + i + " is degenerate");
             } else if (orient == 0) {
@@ -135,9 +127,14 @@ public final class MeshValidator {
         for (Map.Entry<Long, Integer> e : edgeCount.entrySet()) {
             int count = e.getValue();
             if (count != 1 && count != 2) {
-                v.add("topology: edge (" + (int) (e.getKey() >> 32) + ","
-                        + (int) (long) e.getKey() + ") shared by " + count
-                        + " triangles");
+                v.add(
+                        "topology: edge ("
+                                + (int) (e.getKey() >> 32)
+                                + ","
+                                + (int) (long) e.getKey()
+                                + ") shared by "
+                                + count
+                                + " triangles");
             }
         }
     }
@@ -157,15 +154,13 @@ public final class MeshValidator {
                     continue;
                 }
                 if (n < 0 || n >= nt) {
-                    v.add("neighbors: tri " + i + " slot " + j + " -> " + n
-                            + " out of range");
+                    v.add("neighbors: tri " + i + " slot " + j + " -> " + n + " out of range");
                     continue;
                 }
                 int u = corner(o, i, (j + 1) % 3);
                 int w = corner(o, i, (j + 2) % 3);
                 if (!triHas(o, n, u) || !triHas(o, n, w)) {
-                    v.add("neighbors: tri " + i + " slot " + j + " -> " + n
-                            + " not opposite corner " + j);
+                    v.add("neighbors: tri " + i + " slot " + j + " -> " + n + " not opposite corner " + j);
                     continue;
                 }
                 int found = 0;
@@ -175,14 +170,12 @@ public final class MeshValidator {
                         int w2 = corner(o, n, (k + 2) % 3);
                         found++;
                         if (!((u2 == u && w2 == w) || (u2 == w && w2 == u))) {
-                            v.add("neighbors: tri " + i + "<->" + n
-                                    + " edge mismatch");
+                            v.add("neighbors: tri " + i + "<->" + n + " edge mismatch");
                         }
                     }
                 }
                 if (found != 1) {
-                    v.add("neighbors: tri " + i + " -> " + n
-                            + " not reciprocated (" + found + ")");
+                    v.add("neighbors: tri " + i + " -> " + n + " not reciprocated (" + found + ")");
                 }
             }
         }
@@ -190,8 +183,7 @@ public final class MeshValidator {
 
     /* --- 3. constrained Delaunay ------------------------------------------- */
 
-    private static void checkDelaunay(TriangleMesherOutput o, Set<Long> segments,
-                                      List<String> v) {
+    private static void checkDelaunay(TriangleMesherOutput o, Set<Long> segments, List<String> v) {
         if (o.neighborList == null) {
             return;
         }
@@ -212,11 +204,17 @@ public final class MeshValidator {
                     continue;
                 }
                 int a = corner(o, i, 0), b = corner(o, i, 1), c = corner(o, i, 2);
-                if (Predicates.incircle(x(o, a), y(o, a), x(o, b), y(o, b),
-                        x(o, c), y(o, c), x(o, ap), y(o, ap)) > 0) {
-                    v.add("delaunay: edge (" + u + "," + w
-                            + ") not locally Delaunay (apex " + ap + " inside tri "
-                            + i + ")");
+                if (Predicates.incircle(x(o, a), y(o, a), x(o, b), y(o, b), x(o, c), y(o, c), x(o, ap), y(o, ap)) > 0) {
+                    v.add(
+                            "delaunay: edge ("
+                                    + u
+                                    + ","
+                                    + w
+                                    + ") not locally Delaunay (apex "
+                                    + ap
+                                    + " inside tri "
+                                    + i
+                                    + ")");
                 }
             }
         }
@@ -224,8 +222,7 @@ public final class MeshValidator {
 
     /* --- 4. segment recovery ----------------------------------------------- */
 
-    private static void checkSegmentsAreEdges(TriangleMesherOutput o,
-                                              List<String> v) {
+    private static void checkSegmentsAreEdges(TriangleMesherOutput o, List<String> v) {
         if (o.segmentList == null) {
             return;
         }
@@ -245,8 +242,7 @@ public final class MeshValidator {
 
     /* --- 5a. holes --------------------------------------------------------- */
 
-    private static void checkHoles(TriangleMesherOutput o, TriangleMesherInput in,
-                                   List<String> v) {
+    private static void checkHoles(TriangleMesherOutput o, TriangleMesherInput in, List<String> v) {
         if (in == null || in.holeList == null) {
             return;
         }
@@ -258,8 +254,7 @@ public final class MeshValidator {
                 int s2 = Predicates.orient2d(x(o, b), y(o, b), x(o, c), y(o, c), hx, hy);
                 int s3 = Predicates.orient2d(x(o, c), y(o, c), x(o, a), y(o, a), hx, hy);
                 if (s1 != 0 && s1 == s2 && s2 == s3) {
-                    v.add("holes: hole point (" + hx + "," + hy + ") is inside tri "
-                            + i);
+                    v.add("holes: hole point (" + hx + "," + hy + ") is inside tri " + i);
                 }
             }
         }
@@ -267,10 +262,8 @@ public final class MeshValidator {
 
     /* --- 5b. regions ------------------------------------------------------- */
 
-    private static void checkRegions(TriangleMesherOutput o, Set<Long> segments,
-                                     List<String> v) {
-        if (o.triangleAttributeList == null || o.triangleAttributeList.length == 0
-                || o.neighborList == null) {
+    private static void checkRegions(TriangleMesherOutput o, Set<Long> segments, List<String> v) {
+        if (o.triangleAttributeList == null || o.triangleAttributeList.length == 0 || o.neighborList == null) {
             return;
         }
         int nt = o.numberOfTriangles;
@@ -286,8 +279,7 @@ public final class MeshValidator {
                     continue;
                 }
                 if (o.triangleAttributeList[i] != o.triangleAttributeList[n]) {
-                    v.add("regions: attribute differs across non-segment edge (tri "
-                            + i + " vs " + n + ")");
+                    v.add("regions: attribute differs across non-segment edge (tri " + i + " vs " + n + ")");
                 }
             }
         }
@@ -295,16 +287,14 @@ public final class MeshValidator {
 
     /* --- 6. quality -------------------------------------------------------- */
 
-    private static void checkQuality(TriangleMesherOutput o, TriangleMesherInput in,
-                                     List<String> v) {
+    private static void checkQuality(TriangleMesherOutput o, TriangleMesherInput in, List<String> v) {
         if (in == null || in.minAngleDegrees <= 0) {
             return;
         }
         double bound = in.minAngleDegrees;
         for (int i = 0; i < o.numberOfTriangles; i++) {
             int a = corner(o, i, 0), b = corner(o, i, 1), c = corner(o, i, 2);
-            double minAngle = minAngleDeg(x(o, a), y(o, a), x(o, b), y(o, b),
-                    x(o, c), y(o, c));
+            double minAngle = minAngleDeg(x(o, a), y(o, a), x(o, b), y(o, b), x(o, c), y(o, c));
             if (minAngle < bound - ANGLE_TOLERANCE_DEG && !wedgedAtAJoin(o, in, i)) {
                 v.add("quality: tri " + i + " min angle " + minAngle + " < " + bound);
             }
@@ -312,27 +302,22 @@ public final class MeshValidator {
     }
 
     /**
-     * The Miller-Pav-Walkington exemption to the quality bound (triangle.c:4084;
-     * {@code JavaTriangleMesher.unsplittable}): a below-bound triangle is
-     * acceptable when its shortest edge spans two <em>distinct</em> input
-     * segments meeting at a join vertex, with both endpoints in the segments'
-     * interiors equidistant from the join (a concentric shell around the join).
-     * Such a triangle is wedged in an input angle that no amount of Delaunay
-     * refinement can improve, and both the native and the Java mesher
-     * deliberately leave exactly these triangles unsplit - so the quality
-     * invariant must recognize them or no mesher can pass on inputs with small
-     * angles between segments (e.g. radiused multi-material sections).
-     * Determined geometrically - segment membership by collinearity, as in the
-     * segment-coverage check - since the validator has no vertex provenance.
+     * The Miller-Pav-Walkington exemption to the quality bound (triangle.c:4084; {@code
+     * JavaTriangleMesher.unsplittable}): a below-bound triangle is acceptable when its shortest edge spans two
+     * <em>distinct</em> input segments meeting at a join vertex, with both endpoints in the segments' interiors
+     * equidistant from the join (a concentric shell around the join). Such a triangle is wedged in an input angle that
+     * no amount of Delaunay refinement can improve, and both the native and the Java mesher deliberately leave exactly
+     * these triangles unsplit - so the quality invariant must recognize them or no mesher can pass on inputs with small
+     * angles between segments (e.g. radiused multi-material sections). Determined geometrically - segment membership by
+     * collinearity, as in the segment-coverage check - since the validator has no vertex provenance.
      */
-    private static boolean wedgedAtAJoin(TriangleMesherOutput o, TriangleMesherInput in,
-                                         int tri) {
+    private static boolean wedgedAtAJoin(TriangleMesherOutput o, TriangleMesherInput in, int tri) {
         int[] segs = in.segmentList;
         if (segs == null || in.numberOfSegments < 2) {
             return false;
         }
         int a = corner(o, tri, 0), b = corner(o, tri, 1), c = corner(o, tri, 2);
-        int p, q;                                       /* shortest-edge endpoints */
+        int p, q; /* shortest-edge endpoints */
         double ab = dist2(o, a, b), bc = dist2(o, b, c), ca = dist2(o, c, a);
         if (ab <= bc && ab <= ca) {
             p = a;
@@ -359,7 +344,8 @@ public final class MeshValidator {
                 double joinX = in.pointList[2 * join], joinY = in.pointList[2 * join + 1];
                 double d1 = distanceSquared(x(o, p), y(o, p), joinX, joinY);
                 double d2 = distanceSquared(x(o, q), y(o, q), joinX, joinY);
-                if (d1 < 1.001 * d2 && d1 > 0.999 * d2) {   /* a common shell */
+                if (d1 < 1.001 * d2 && d1 > 0.999 * d2) {
+                    /* a common shell */
                     return true;
                 }
             }
@@ -367,10 +353,11 @@ public final class MeshValidator {
         return false;
     }
 
-    /** Whether output vertex {@code pt} lies strictly inside input segment
-        {@code s} (collinear, away from both endpoints). */
-    private static boolean strictlyOnSegment(TriangleMesherOutput o,
-                                             TriangleMesherInput in, int s, int pt) {
+    /**
+     * Whether output vertex {@code pt} lies strictly inside input segment {@code s} (collinear, away from both
+     * endpoints).
+     */
+    private static boolean strictlyOnSegment(TriangleMesherOutput o, TriangleMesherInput in, int s, int pt) {
         int[] segs = in.segmentList;
         if (segs == null) {
             return false;
@@ -416,22 +403,19 @@ public final class MeshValidator {
     private static final double ON_SEGMENT_REL_TOL = 1e-6;
 
     /**
-     * Every input segment must be exactly covered by a contiguous chain of output
-     * subsegments. Catches the case where a vertex lies on a segment: the segment
-     * becomes a chain of mesh edges, and the output must reflect that rather than
-     * list the un-split segment. Input endpoints are read from the input point
-     * list, allowing output points to be renumbered.
+     * Every input segment must be exactly covered by a contiguous chain of output subsegments. Catches the case where a
+     * vertex lies on a segment: the segment becomes a chain of mesh edges, and the output must reflect that rather than
+     * list the un-split segment. Input endpoints are read from the input point list, allowing output points to be
+     * renumbered.
      */
-    private static void checkSegmentCoverage(TriangleMesherOutput o,
-                                             TriangleMesherInput in, List<String> v) {
-        if (in == null || in.segmentList == null || in.numberOfSegments == 0
-                || o.segmentList == null) {
+    private static void checkSegmentCoverage(TriangleMesherOutput o, TriangleMesherInput in, List<String> v) {
+        if (in == null || in.segmentList == null || in.numberOfSegments == 0 || o.segmentList == null) {
             return;
         }
         for (int s = 0; s < in.numberOfSegments; s++) {
             int a = in.segmentList[2 * s], b = in.segmentList[2 * s + 1];
             if (outOfRange(a, in.numberOfPoints) || outOfRange(b, in.numberOfPoints)) {
-                continue;            /* malformed mesh; other checks report it */
+                continue; /* malformed mesh; other checks report it */
             }
             double ax = in.pointList[2 * a], ay = in.pointList[2 * a + 1];
             double dx = in.pointList[2 * b] - ax, dy = in.pointList[2 * b + 1] - ay;
@@ -448,23 +432,26 @@ public final class MeshValidator {
                 double tu = onLine(ax, ay, dx, dy, len2, x(o, u), y(o, u));
                 double tw = onLine(ax, ay, dx, dy, len2, x(o, w), y(o, w));
                 if (!Double.isNaN(tu) && !Double.isNaN(tw)) {
-                    pieces.add(new double[]{Math.min(tu, tw), Math.max(tu, tw)});
+                    pieces.add(new double[] {Math.min(tu, tw), Math.max(tu, tw)});
                 }
             }
             if (!coversUnitInterval(pieces)) {
-                v.add("segment-coverage: input segment (" + a + "," + b
-                        + ") is not covered by a chain of output subsegments");
+                v.add(
+                        "segment-coverage: input segment ("
+                                + a
+                                + ","
+                                + b
+                                + ") is not covered by a chain of output subsegments");
             }
         }
     }
 
     /** Parameter t of P along segment a+t*(b-a) if P lies on it, else NaN. */
-    private static double onLine(double ax, double ay, double dx, double dy,
-                                 double len2, double px, double py) {
+    private static double onLine(double ax, double ay, double dx, double dy, double len2, double px, double py) {
         double rx = px - ax, ry = py - ay;
         double cross = dx * ry - dy * rx;
         if (cross * cross > ON_SEGMENT_REL_TOL * ON_SEGMENT_REL_TOL * len2 * len2) {
-            return Double.NaN;                         /* off the line */
+            return Double.NaN; /* off the line */
         }
         double t = (rx * dx + ry * dy) / len2;
         return (t < -ON_SEGMENT_REL_TOL || t > 1 + ON_SEGMENT_REL_TOL) ? Double.NaN : t;
@@ -476,26 +463,24 @@ public final class MeshValidator {
         }
         pieces.sort((p, q) -> Double.compare(p[0], q[0]));
         if (pieces.get(0)[0] > ON_SEGMENT_REL_TOL) {
-            return false;                              /* gap at the start */
+            return false; /* gap at the start */
         }
         double reach = 0;
         for (double[] piece : pieces) {
             if (piece[0] > reach + ON_SEGMENT_REL_TOL) {
-                return false;                          /* gap in the middle */
+                return false; /* gap in the middle */
             }
             reach = Math.max(reach, piece[1]);
         }
-        return reach >= 1 - ON_SEGMENT_REL_TOL;        /* reaches the end */
+        return reach >= 1 - ON_SEGMENT_REL_TOL; /* reaches the end */
     }
 
     /* --- 7. regional max area ---------------------------------------------- */
 
     private static final double AREA_TOLERANCE_REL = 1e-6;
 
-    private static void checkArea(TriangleMesherOutput o, TriangleMesherInput in,
-                                  List<String> v) {
-        if (in == null || in.regionList == null || in.numberOfRegions == 0
-                || o.triangleAttributeList == null) {
+    private static void checkArea(TriangleMesherOutput o, TriangleMesherInput in, List<String> v) {
+        if (in == null || in.regionList == null || in.numberOfRegions == 0 || o.triangleAttributeList == null) {
             return;
         }
         /* region attribute -> max area, for regions that constrain area. */
@@ -516,20 +501,17 @@ public final class MeshValidator {
             }
             double area = triangleArea(o, i);
             if (area > maxArea * (1 + AREA_TOLERANCE_REL)) {
-                v.add("area: tri " + i + " area " + area + " exceeds region max "
-                        + maxArea);
+                v.add("area: tri " + i + " area " + area + " exceeds region max " + maxArea);
             }
         }
     }
 
     private static double triangleArea(TriangleMesherOutput o, int i) {
         int a = corner(o, i, 0), b = corner(o, i, 1), c = corner(o, i, 2);
-        return Math.abs((x(o, b) - x(o, a)) * (y(o, c) - y(o, a))
-                - (y(o, b) - y(o, a)) * (x(o, c) - x(o, a))) / 2.0;
+        return Math.abs((x(o, b) - x(o, a)) * (y(o, c) - y(o, a)) - (y(o, b) - y(o, a)) * (x(o, c) - x(o, a))) / 2.0;
     }
 
-    private static double minAngleDeg(double ax, double ay, double bx, double by,
-                                      double cx, double cy) {
+    private static double minAngleDeg(double ax, double ay, double bx, double by, double cx, double cy) {
         double[] px = {ax, bx, cx}, py = {ay, by, cy};
         double best = 180.0;
         for (int k = 0; k < 3; k++) {

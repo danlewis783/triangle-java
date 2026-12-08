@@ -8,16 +8,15 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Compares validated meshes using exact coordinates, independent of node,
- * element, segment and corner ordering. Signed zero coordinates are equivalent.
- * <p>
- * Distinct valid triangulations are reported as differences, including different
- * diagonals or Steiner points. Validation and mesh equality are separate checks.
+ * Compares validated meshes using exact coordinates, independent of node, element, segment and corner ordering. Signed
+ * zero coordinates are equivalent.
+ *
+ * <p>Distinct valid triangulations are reported as differences, including different diagonals or Steiner points.
+ * Validation and mesh equality are separate checks.
  */
 public final class MeshComparison {
 
-    private MeshComparison() {
-    }
+    private MeshComparison() {}
 
     /** Returns concise differences between two meshes already checked by {@link MeshValidator}. */
     public static List<String> compare(TriangleMesherOutput primary, TriangleMesherOutput reference) {
@@ -38,8 +37,15 @@ public final class MeshComparison {
         }
         for (int i = 0; i < first.size(); i++) {
             if (!first.get(i).equals(second.get(i))) {
-                differences.add(name + ": first difference at canonical index " + i
-                        + " (primary " + first.get(i) + ", reference " + second.get(i) + ")");
+                differences.add(
+                        name
+                                + ": first difference at canonical index "
+                                + i
+                                + " (primary "
+                                + first.get(i)
+                                + ", reference "
+                                + second.get(i)
+                                + ")");
                 return;
             }
         }
@@ -53,15 +59,18 @@ public final class MeshComparison {
 
         private CanonicalMesh(TriangleMesherOutput mesh) {
             Integer[] pointOrder = indices(mesh.numberOfPoints);
-            Arrays.sort(pointOrder, Comparator
-                    .comparingDouble((Integer i) -> coordinate(mesh.pointList[2 * i]))
-                    .thenComparingDouble(i -> coordinate(mesh.pointList[2 * i + 1])));
+            Arrays.sort(
+                    pointOrder,
+                    Comparator.comparingDouble((Integer i) -> coordinate(mesh.pointList[2 * i]))
+                            .thenComparingDouble(i -> coordinate(mesh.pointList[2 * i + 1])));
             int[] pointIds = new int[mesh.numberOfPoints];
             for (int i = 0; i < pointOrder.length; i++) {
                 int original = pointOrder[i];
                 pointIds[original] = i;
-                points.add(Arrays.asList(coordinate(mesh.pointList[2 * original]),
-                        coordinate(mesh.pointList[2 * original + 1])));
+                points.add(
+                        Arrays.asList(
+                                coordinate(mesh.pointList[2 * original]),
+                                coordinate(mesh.pointList[2 * original + 1])));
             }
 
             int[][] corners = new int[mesh.numberOfTriangles][3];

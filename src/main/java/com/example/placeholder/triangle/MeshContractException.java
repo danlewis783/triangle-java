@@ -1,15 +1,15 @@
 package com.example.placeholder.triangle;
 
 import com.google.common.collect.ImmutableList;
+
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /**
- * Thrown when a mesh fails the structural contract (see
- * {@code com.example.placeholder.triangle.contract.MeshValidator}). Carries the list of
- * violation messages and, when failure capture is enabled (the default), the
- * path the offending input was dumped to for post-mortem reproduction.
+ * Thrown when a mesh fails the structural contract (see {@code
+ * com.example.placeholder.triangle.contract.MeshValidator}). Carries the list of violation messages and, when failure
+ * capture is enabled (the default), the path the offending input was dumped to for post-mortem reproduction.
  */
 public class MeshContractException extends RuntimeException {
 
@@ -28,8 +28,10 @@ public class MeshContractException extends RuntimeException {
         return violations;
     }
 
-    /** Attach the post-mortem input-capture location (set once, by the failure
-        capture machinery); it is appended to {@link #getMessage()}. */
+    /**
+     * Attach the post-mortem input-capture location (set once, by the failure capture machinery); it is appended to
+     * {@link #getMessage()}.
+     */
     public void attachCapture(String path) {
         if (capturePath == null) {
             capturePath = path;
@@ -44,7 +46,6 @@ public class MeshContractException extends RuntimeException {
     @Override
     public @Nullable String getMessage() {
         String path = capturePath;
-        return path == null ? super.getMessage()
-                : super.getMessage() + " [input captured: " + path + "]";
+        return path == null ? super.getMessage() : super.getMessage() + " [input captured: " + path + "]";
     }
 }

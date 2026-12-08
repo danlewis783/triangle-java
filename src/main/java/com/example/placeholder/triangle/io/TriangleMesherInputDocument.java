@@ -1,13 +1,13 @@
 package com.example.placeholder.triangle.io;
 
 import com.example.placeholder.triangle.TriangleMesherInput;
-import java.util.ArrayList;
-import java.util.List;
+
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Versioned JSON document for a mesher input fixture or captured case.
- */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Versioned JSON document for a mesher input fixture or captured case. */
 public final class TriangleMesherInputDocument {
 
     public int formatVersion = 1;
@@ -17,8 +17,7 @@ public final class TriangleMesherInputDocument {
     public List<String> tags = new ArrayList<>();
     public @Nullable TriangleMesherInput input;
 
-    public TriangleMesherInputDocument() {
-    }
+    public TriangleMesherInputDocument() {}
 
     public static TriangleMesherInputDocument of(String name, TriangleMesherInput input) {
         TriangleMesherInputDocument d = new TriangleMesherInputDocument();

@@ -6,36 +6,35 @@ import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.contract.InputValidator;
 import com.sun.jna.Memory;
 import com.sun.jna.Pointer;
+
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * {@link TriangleMesher} backed by the native Triangle library via JNA.
- * <p>
- * Marshals the input arrays into native memory, calls {@code triangulate()}
- * with switches derived from the input, copies the output mesh back into a
- * {@link TriangleMesherOutput}, and frees the arrays Triangle allocated.
- * <p>
- * The input is checked with {@link InputValidator} first. If Triangle still
- * reports an error, it has freed its own allocations, and this throws an
- * {@link IllegalStateException} carrying Triangle's description, annotated with
- * the captured input by {@link FailureCapture}.
- * <p>
- * Several threads may mesh at once: the light build of Triangle keeps no global
- * state (its random seed lives in each call's mesh), and each call here uses
- * its own native memory.
+ *
+ * <p>Marshals the input arrays into native memory, calls {@code triangulate()} with switches derived from the input,
+ * copies the output mesh back into a {@link TriangleMesherOutput}, and frees the arrays Triangle allocated.
+ *
+ * <p>The input is checked with {@link InputValidator} first. If Triangle still reports an error, it has freed its own
+ * allocations, and this throws an {@link IllegalStateException} carrying Triangle's description, annotated with the
+ * captured input by {@link FailureCapture}.
+ *
+ * <p>Several threads may mesh at once: the light build of Triangle keeps no global state (its random seed lives in each
+ * call's mesh), and each call here uses its own native memory.
  */
 public final class NativeTriangleMesher implements TriangleMesher {
 
     @Override
     public TriangleMesherOutput mesh(TriangleMesherInput input) {
         /* Fail fast on a malformed DTO, with the validator's detailed messages
-           rather than Triangle's single status code. */
+        rather than Triangle's single status code. */
         try {
             InputValidator.requireValid(input);
         } catch (RuntimeException e) {
-            throw FailureCapture.annotate(input, e);   /* dump the repro, then rethrow */
+            throw FailureCapture.annotate(input, e); /* dump the repro, then rethrow */
         }
         TriangulateIO in = new TriangulateIO();
         TriangulateIO out = new TriangulateIO();
@@ -47,8 +46,7 @@ public final class NativeTriangleMesher implements TriangleMesher {
                 in.segmentlist = ints(input.segmentList, input.numberOfSegments * 2, owned);
                 in.numberofsegments = input.numberOfSegments;
                 if (input.segmentMarkerList != null) {
-                    in.segmentmarkerlist =
-                            ints(input.segmentMarkerList, input.numberOfSegments, owned);
+                    in.segmentmarkerlist = ints(input.segmentMarkerList, input.numberOfSegments, owned);
                 }
             }
             if (input.numberOfHoles > 0 && input.holeList != null) {
@@ -64,9 +62,16 @@ public final class NativeTriangleMesher implements TriangleMesher {
             int status = TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
             if (status != TriangleLibrary.TRIANGLE_OK) {
                 /* Triangle has freed what it allocated and left out untouched. */
-                throw FailureCapture.annotate(input, new IllegalStateException(
-                        "native Triangle failed: " + TriangleLibrary.INSTANCE.tristrerror(status)
-                                + " (status " + status + ", switches " + switches + ")"));
+                throw FailureCapture.annotate(
+                        input,
+                        new IllegalStateException(
+                                "native Triangle failed: "
+                                        + TriangleLibrary.INSTANCE.tristrerror(status)
+                                        + " (status "
+                                        + status
+                                        + ", switches "
+                                        + switches
+                                        + ")"));
             }
 
             TriangleMesherOutput result = readOutput(out);
@@ -80,15 +85,15 @@ public final class NativeTriangleMesher implements TriangleMesher {
     }
 
     private static String buildSwitches(TriangleMesherInput input) {
-        StringBuilder sw = new StringBuilder("p");          /* PSLG */
+        StringBuilder sw = new StringBuilder("p"); /* PSLG */
         if (input.minAngleDegrees > 0) {
-            sw.append('q').append(input.minAngleDegrees);   /* quality */
+            sw.append('q').append(input.minAngleDegrees); /* quality */
         }
         if (input.numberOfRegions > 0) {
-            sw.append("Aa");        /* regional attributes + per-region max area */
+            sw.append("Aa"); /* regional attributes + per-region max area */
         }
-        sw.append('n');             /* neighbour list */
-        sw.append('z');             /* zero-based indexing */
+        sw.append('n'); /* neighbour list */
+        sw.append('z'); /* zero-based indexing */
         if (input.quiet) {
             sw.append('Q');
         }
@@ -101,18 +106,16 @@ public final class NativeTriangleMesher implements TriangleMesher {
         r.numberOfTriangles = out.numberoftriangles;
         r.numberOfSegments = out.numberofsegments;
 
-        r.pointList = out.pointlist != null
-                ? out.pointlist.getDoubleArray(0, out.numberofpoints * 2)
-                : new double[0];
+        r.pointList = out.pointlist != null ? out.pointlist.getDoubleArray(0, out.numberofpoints * 2) : new double[0];
         int corners = out.numberofcorners > 0 ? out.numberofcorners : 3;
-        r.triangleList = out.trianglelist != null
-                ? out.trianglelist.getIntArray(0, out.numberoftriangles * corners)
-                : new int[0];
+        r.triangleList =
+                out.trianglelist != null
+                        ? out.trianglelist.getIntArray(0, out.numberoftriangles * corners)
+                        : new int[0];
 
         if (out.numberoftriangleattributes > 0 && out.triangleattributelist != null) {
             int na = out.numberoftriangleattributes;
-            double[] all = out.triangleattributelist
-                    .getDoubleArray(0, out.numberoftriangles * na);
+            double[] all = out.triangleattributelist.getDoubleArray(0, out.numberoftriangles * na);
             double[] first = new double[out.numberoftriangles];
             for (int i = 0; i < out.numberoftriangles; i++) {
                 first[i] = all[i * na];
@@ -133,10 +136,18 @@ public final class NativeTriangleMesher implements TriangleMesher {
 
     /** Free only the arrays Triangle allocated; holelist/regionlist alias input. */
     private static void freeTriangleArrays(TriangulateIO out) {
-        @Nullable Pointer[] allocated = {
-                out.pointlist, out.pointattributelist, out.pointmarkerlist,
-                out.trianglelist, out.triangleattributelist, out.neighborlist,
-                out.segmentlist, out.segmentmarkerlist, out.edgelist, out.edgemarkerlist
+        @Nullable
+        Pointer[] allocated = {
+            out.pointlist,
+            out.pointattributelist,
+            out.pointmarkerlist,
+            out.trianglelist,
+            out.triangleattributelist,
+            out.neighborlist,
+            out.segmentlist,
+            out.segmentmarkerlist,
+            out.edgelist,
+            out.edgemarkerlist
         };
         for (Pointer p : allocated) {
             if (p != null) {

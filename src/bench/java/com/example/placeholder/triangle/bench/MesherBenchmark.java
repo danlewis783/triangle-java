@@ -4,6 +4,7 @@ import com.example.placeholder.triangle.MeshContractException;
 import com.example.placeholder.triangle.TriangleMesher;
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMeshers;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -11,35 +12,35 @@ import java.util.List;
 
 /**
  * Micro-benchmark comparing the pure-Java mesher with the native (JNA) one.
- * <p>
- * Lives in the {@code bench} source set so it is excluded from the published
- * jar and from the test run.
- * <p>
- * Run with no arguments to benchmark the default light synthetic suite:
+ *
+ * <p>Lives in the {@code bench} source set so it is excluded from the published jar and from the test run.
+ *
+ * <p>Run with no arguments to benchmark the default light synthetic suite:
+ *
  * <pre>./gradlew bench</pre>
- * <p>
- * Pass {@code heavy} to run a heavier synthetic suite:
+ *
+ * <p>Pass {@code heavy} to run a heavier synthetic suite:
+ *
  * <pre>./gradlew bench --args="heavy"</pre>
- * <p>
- * Pass a directory containing JSON mesher-input documents to benchmark
- * real-world cases:
+ *
+ * <p>Pass a directory containing JSON mesher-input documents to benchmark real-world cases:
+ *
  * <pre>./gradlew bench --args="src/bench/resources/inputs"</pre>
- * <p>
- * Input capture can be enabled with:
+ *
+ * <p>Input capture can be enabled with:
+ *
  * <pre>
  * ./gradlew bench ^
  *   -Dtriangle.captureCases=true ^
  *   -Dtriangle.captureDir=C:\temp\triangle-captures
  * </pre>
- * <p>
- * This is a rough wall-clock comparison, not a statistically rigorous
- * benchmark (no JMH). The native time at small sizes is dominated by JNA
- * marshalling, not Triangle's compute.
+ *
+ * <p>This is a rough wall-clock comparison, not a statistically rigorous benchmark (no JMH). The native time at small
+ * sizes is dominated by JNA marshalling, not Triangle's compute.
  */
 public final class MesherBenchmark {
 
-    private MesherBenchmark() {
-    }
+    private MesherBenchmark() {}
 
     public static void main(String[] args) {
         TriangleMesher java = TriangleMeshers.capturing(TriangleMeshers.javaMesher(), "java");
@@ -115,7 +116,8 @@ public final class MesherBenchmark {
     }
 
     private static void printHeader() {
-        System.out.printf("%-24s %8s %8s %8s %4s %12s %12s %9s%n",
+        System.out.printf(
+                "%-24s %8s %8s %8s %4s %12s %12s %9s%n",
                 "case", "points", "tri", "nat_tri", "q", "java_ms", "native_ms", "ratio");
     }
 
@@ -128,23 +130,28 @@ public final class MesherBenchmark {
         System.exit(2);
     }
 
-    private static void row(TriangleMesher java, TriangleMesher nat,
-                            String label, TriangleMesherInput in, int reps) {
+    private static void row(TriangleMesher java, TriangleMesher nat, String label, TriangleMesherInput in, int reps) {
         int triangles;
         try {
             triangles = java.mesh(in).numberOfTriangles;
         } catch (MeshContractException e) {
             /* The Java mesher's vertex-cap backstop fired - an aggressive bound it
-               could not reach on this input. Report (with native's count for
-               contrast) and keep benchmarking the rest instead of aborting. */
-            System.out.printf("%-24s %8d %8s %8d %4.0f   java did not converge: %s%n",
-                    truncate(label, 24), in.numberOfPoints, "-",
-                    nat.mesh(in).numberOfTriangles, in.minAngleDegrees, e.getMessage());
+            could not reach on this input. Report (with native's count for
+            contrast) and keep benchmarking the rest instead of aborting. */
+            System.out.printf(
+                    "%-24s %8d %8s %8d %4.0f   java did not converge: %s%n",
+                    truncate(label, 24),
+                    in.numberOfPoints,
+                    "-",
+                    nat.mesh(in).numberOfTriangles,
+                    in.minAngleDegrees,
+                    e.getMessage());
             return;
         }
         int nativeTriangles = nat.mesh(in).numberOfTriangles;
 
-        for (int i = 0; i < 2; i++) {                 /* warm-up / JIT */
+        for (int i = 0; i < 2; i++) {
+            /* warm-up / JIT */
             java.mesh(in);
             nat.mesh(in);
         }
@@ -165,9 +172,9 @@ public final class MesherBenchmark {
         double nm = nt / 1e6 / reps;
         double ratio = nm == 0.0 ? Double.NaN : jm / nm;
 
-        System.out.printf("%-24s %8d %8d %8d %4.0f %12.3f %12.3f %9.1f%n",
-                truncate(label, 24), in.numberOfPoints, triangles, nativeTriangles,
-                in.minAngleDegrees, jm, nm, ratio);
+        System.out.printf(
+                "%-24s %8d %8d %8d %4.0f %12.3f %12.3f %9.1f%n",
+                truncate(label, 24), in.numberOfPoints, triangles, nativeTriangles, in.minAngleDegrees, jm, nm, ratio);
     }
 
     private static int repetitionsFor(TriangleMesherInput in) {
@@ -231,17 +238,14 @@ public final class MesherBenchmark {
 
     /**
      * Rectangle-with-hole synthetic case for medium-heavy development work.
-     * <p>
-     * The outer domain is a simple rectangle, and the hole is a regular polygon
-     * centred inside it. This gives a controllable amount of boundary and hole
-     * complexity without the hundreds of points in the captured real-world case.
-     * <p>
-     * A single region seed in the solid applies the area constraint to the
-     * remaining meshed domain outside the hole.
+     *
+     * <p>The outer domain is a simple rectangle, and the hole is a regular polygon centred inside it. This gives a
+     * controllable amount of boundary and hole complexity without the hundreds of points in the captured real-world
+     * case.
+     *
+     * <p>A single region seed in the solid applies the area constraint to the remaining meshed domain outside the hole.
      */
-    private static TriangleMesherInput rectangleWithPolygonHole(int holeSides,
-                                                                double q,
-                                                                double maxArea) {
+    private static TriangleMesherInput rectangleWithPolygonHole(int holeSides, double q, double maxArea) {
         if (holeSides < 3) {
             throw new IllegalArgumentException("holeSides must be at least 3");
         }
@@ -270,9 +274,6 @@ public final class MesherBenchmark {
         }
         b.segment(prev, firstHolePoint, 2);
 
-        return b.hole(cx, cy)
-                .region(1.65, 0.75, 1.0, maxArea)
-                .minAngleDegrees(q)
-                .build();
+        return b.hole(cx, cy).region(1.65, 0.75, 1.0, maxArea).minAngleDegrees(q).build();
     }
 }

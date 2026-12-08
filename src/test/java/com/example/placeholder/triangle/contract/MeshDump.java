@@ -1,6 +1,7 @@
 package com.example.placeholder.triangle.contract;
 
 import com.example.placeholder.triangle.TriangleMesherOutput;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,16 +10,13 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Parses a golden mesh dump (the {@code <name>.txt} format written by the C
- * reference's golden_runner.c) into a {@link TriangleMesherOutput}. Lets the
- * Java {@link MeshValidator} be proven correct against known-good Triangle
- * meshes before any Java mesher exists. Edge lists in the dump are ignored
- * (the port does not produce them).
+ * Parses a golden mesh dump (the {@code <name>.txt} format written by the C reference's golden_runner.c) into a {@link
+ * TriangleMesherOutput}. Lets the Java {@link MeshValidator} be proven correct against known-good Triangle meshes
+ * before any Java mesher exists. Edge lists in the dump are ignored (the port does not produce them).
  */
 final class MeshDump {
 
-    private MeshDump() {
-    }
+    private MeshDump() {}
 
     static TriangleMesherOutput load(String resource) {
         TriangleMesherOutput o = new TriangleMesherOutput();
@@ -91,7 +89,7 @@ final class MeshDump {
                 o.triangleList[3 * i + 2] = Integer.parseInt(t[3]);
                 break;
             case "triangleattributes":
-                o.triangleAttributeList[i] = Double.parseDouble(t[1]);   /* first */
+                o.triangleAttributeList[i] = Double.parseDouble(t[1]); /* first */
                 break;
             case "neighbors":
                 o.neighborList[3 * i] = Integer.parseInt(t[1]);
@@ -106,10 +104,9 @@ final class MeshDump {
                 o.segmentMarkerList[i] = Integer.parseInt(t[1]);
                 break;
             case "edges":
-                break;                                                   /* ignored */
+                break; /* ignored */
             default:
-                throw new IllegalStateException("data row outside a section: "
-                        + String.join(" ", t));
+                throw new IllegalStateException("data row outside a section: " + String.join(" ", t));
         }
     }
 
@@ -118,8 +115,7 @@ final class MeshDump {
             if (in == null) {
                 throw new IllegalStateException("missing test resource " + resource);
             }
-            try (BufferedReader r = new BufferedReader(
-                    new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
                 java.util.List<String> lines = new java.util.ArrayList<>();
                 String l;
                 while ((l = r.readLine()) != null) {

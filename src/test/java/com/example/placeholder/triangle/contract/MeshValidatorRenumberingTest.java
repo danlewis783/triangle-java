@@ -1,12 +1,14 @@
 package com.example.placeholder.triangle.contract;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.TriangleMeshers;
-import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.Arrays;
 
 final class MeshValidatorRenumberingTest {
 
@@ -38,8 +40,7 @@ final class MeshValidatorRenumberingTest {
         assertThat(original).as("refined acute triangle").isNotNull();
         TriangleMesherOutput renumbered = reversePointOrder(original);
         assertThat(renumbered.segmentList).as("output segments").isNotNull();
-        renumbered.segmentList = Arrays.copyOf(renumbered.segmentList,
-                2 * (renumbered.numberOfSegments - 1));
+        renumbered.segmentList = Arrays.copyOf(renumbered.segmentList, 2 * (renumbered.numberOfSegments - 1));
         renumbered.numberOfSegments--;
 
         assertThat(MeshValidator.validate(renumbered, input))
@@ -52,8 +53,7 @@ final class MeshValidatorRenumberingTest {
         builder.point(0, 0);
         builder.point(4, 0);
         builder.point(4, 0.5);
-        return builder.segment(0, 1, 1).segment(1, 2, 1).segment(2, 0, 1)
-                .minAngleDegrees(20).build();
+        return builder.segment(0, 1, 1).segment(1, 2, 1).segment(2, 0, 1).minAngleDegrees(20).build();
     }
 
     private static TriangleMesherOutput reversePointOrder(TriangleMesherOutput original) {
@@ -67,16 +67,15 @@ final class MeshValidatorRenumberingTest {
             result.pointList[2 * target] = original.pointList[2 * i];
             result.pointList[2 * target + 1] = original.pointList[2 * i + 1];
         }
-        result.triangleList = Arrays.stream(original.triangleList)
-                .map(index -> original.numberOfPoints - 1 - index).toArray();
+        result.triangleList =
+                Arrays.stream(original.triangleList).map(index -> original.numberOfPoints - 1 - index).toArray();
         assertThat(original.segmentList).as("original output segments").isNotNull();
-        result.segmentList = Arrays.stream(original.segmentList)
-                .map(index -> original.numberOfPoints - 1 - index).toArray();
+        result.segmentList =
+                Arrays.stream(original.segmentList).map(index -> original.numberOfPoints - 1 - index).toArray();
         result.neighborList = original.neighborList.clone();
-        result.triangleAttributeList = original.triangleAttributeList == null
-                ? null : original.triangleAttributeList.clone();
-        result.segmentMarkerList = original.segmentMarkerList == null
-                ? null : original.segmentMarkerList.clone();
+        result.triangleAttributeList =
+                original.triangleAttributeList == null ? null : original.triangleAttributeList.clone();
+        result.segmentMarkerList = original.segmentMarkerList == null ? null : original.segmentMarkerList.clone();
         return result;
     }
 }

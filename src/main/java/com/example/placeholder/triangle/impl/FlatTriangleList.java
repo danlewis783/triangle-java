@@ -5,28 +5,24 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.Arrays;
 
 /**
- * Flat triangle arena - the {@link FlatPointList} counterpart for triangles.
- * Each slot holds three CCW corner vertex indices, the three neighbour slot ids
- * across the opposite edges (or -1 on a boundary), and the region attribute, in
- * parallel flat arrays. Corner {@code j}'s opposite edge is
- * {@code (corner(j+1), corner(j+2))} and {@code neighbor(j)} is the triangle
- * across it - the indexing the cavity surgery walks. Dead slots are queued here
- * and reused (LIFO), so allocation and liveness discipline live in one place;
- * scanning consumers skip slots where {@link #isLive} is false.
- * <p>
- * As immutable as mesh surgery allows: a slot's corners and attribute are fixed
- * at {@link #alloc} (a flip or re-fan allocates new slots rather than editing
- * corners), neighbour links are the one mutable facet (relinked locally as fans
+ * Flat triangle arena - the {@link FlatPointList} counterpart for triangles. Each slot holds three CCW corner vertex
+ * indices, the three neighbour slot ids across the opposite edges (or -1 on a boundary), and the region attribute, in
+ * parallel flat arrays. Corner {@code j}'s opposite edge is {@code (corner(j+1), corner(j+2))} and {@code neighbor(j)}
+ * is the triangle across it - the indexing the cavity surgery walks. Dead slots are queued here and reused (LIFO), so
+ * allocation and liveness discipline live in one place; scanning consumers skip slots where {@link #isLive} is false.
+ *
+ * <p>As immutable as mesh surgery allows: a slot's corners and attribute are fixed at {@link #alloc} (a flip or re-fan
+ * allocates new slots rather than editing corners), neighbour links are the one mutable facet (relinked locally as fans
  * replace cavities), and the backing arrays are never handed out.
  */
 final class FlatTriangleList {
 
-    private static final int DEAD = -1;               /* corners[3t] of a dead slot */
+    private static final int DEAD = -1; /* corners[3t] of a dead slot */
 
-    private int[] corners;                            /* 3 per slot */
-    private int[] neighbors;                          /* 3 per slot, -1 on a boundary */
-    private double[] attrs;                           /* 1 per slot */
-    private int slots;                                /* arena size, dead included */
+    private int[] corners; /* 3 per slot */
+    private int[] neighbors; /* 3 per slot, -1 on a boundary */
+    private double[] attrs; /* 1 per slot */
+    private int slots; /* arena size, dead included */
     private int live;
     private final IntArrayList freeSlots = new IntArrayList();
 
@@ -50,8 +46,10 @@ final class FlatTriangleList {
         return corners[3 * t] != DEAD;
     }
 
-    /** Claim a slot (reusing a dead one, LIFO) for the CCW triangle
-        {@code (a, b, c)} with neighbours {@code (n0, n1, n2)}; returns its id. */
+    /**
+     * Claim a slot (reusing a dead one, LIFO) for the CCW triangle {@code (a, b, c)} with neighbours {@code (n0, n1,
+     * n2)}; returns its id.
+     */
     int alloc(int a, int b, int c, int n0, int n1, int n2, double attr) {
         int t;
         if (!freeSlots.isEmpty()) {

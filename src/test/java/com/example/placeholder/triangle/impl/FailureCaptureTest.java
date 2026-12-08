@@ -11,24 +11,24 @@ import com.example.placeholder.triangle.TriangleMesherInput;
 import com.example.placeholder.triangle.TriangleMesherOutput;
 import com.example.placeholder.triangle.TriangleMeshers;
 import com.example.placeholder.triangle.io.TriangleJson;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 /**
- * Failure-triggered capture: when meshing throws, the input lands on disk and
- * the exception message says where - the post-mortem story the consumer relies
- * on. The suite runs with capture globally disabled (see the test task); these
+ * Failure-triggered capture: when meshing throws, the input lands on disk and the exception message says where - the
+ * post-mortem story the consumer relies on. The suite runs with capture globally disabled (see the test task); these
  * tests re-enable it against a temp directory and restore the properties after.
  */
 class FailureCaptureTest {
 
-    @TempDir
-    Path captureDir;
+    @TempDir Path captureDir;
 
     private String oldEnabled;
     private String oldDir;
@@ -54,24 +54,25 @@ class FailureCaptureTest {
     }
 
     /** A mesher that returns a structurally invalid mesh (out-of-range corner). */
-    private static final TriangleMesher BAD = input -> {
-        TriangleMesherOutput o = new TriangleMesherOutput();
-        o.numberOfPoints = 3;
-        o.pointList = new double[]{0, 0, 1, 0, 0, 1};
-        o.numberOfTriangles = 1;
-        o.triangleList = new int[]{0, 1, 99};
-        o.neighborList = new int[]{-1, -1, -1};
-        o.numberOfSegments = 0;
-        o.segmentList = new int[0];
-        return o;
-    };
+    private static final TriangleMesher BAD =
+            input -> {
+                TriangleMesherOutput o = new TriangleMesherOutput();
+                o.numberOfPoints = 3;
+                o.pointList = new double[] {0, 0, 1, 0, 0, 1};
+                o.numberOfTriangles = 1;
+                o.triangleList = new int[] {0, 1, 99};
+                o.neighborList = new int[] {-1, -1, -1};
+                o.numberOfSegments = 0;
+                o.segmentList = new int[0];
+                return o;
+            };
 
     private static TriangleMesherInput square() {
         TriangleMesherInput in = new TriangleMesherInput();
-        in.pointList = new double[]{0, 0, 1, 0, 1, 1, 0, 1};
+        in.pointList = new double[] {0, 0, 1, 0, 1, 1, 0, 1};
         in.numberOfPoints = 4;
-        in.segmentList = new int[]{0, 1, 1, 2, 2, 3, 3, 0};
-        in.segmentMarkerList = new int[]{1, 1, 1, 1};
+        in.segmentList = new int[] {0, 1, 1, 2, 2, 3, 3, 0};
+        in.segmentMarkerList = new int[] {1, 1, 1, 1};
         in.numberOfSegments = 4;
         in.quiet = true;
         return in;
@@ -81,8 +82,7 @@ class FailureCaptureTest {
     void contractViolationCapturesTheInputAndSaysWhere() {
         TriangleMesher m = TriangleMeshers.validating(BAD);
 
-        MeshContractException e =
-                catchThrowableOfType(MeshContractException.class, () -> m.mesh(square()));
+        MeshContractException e = catchThrowableOfType(MeshContractException.class, () -> m.mesh(square()));
 
         assertThat(e.getMessage()).contains("[input captured: ");
         assertThat(e.capturePath()).isNotNull();
@@ -96,10 +96,10 @@ class FailureCaptureTest {
     @Test
     void invalidInputCapturesTheInputAndSaysWhere() {
         TriangleMesherInput in = square();
-        in.segmentList[1] = 99;                      /* out-of-range endpoint */
+        in.segmentList[1] = 99; /* out-of-range endpoint */
 
-        MeshInputException e = catchThrowableOfType(
-                MeshInputException.class, () -> TriangleMeshers.javaMesher().mesh(in));
+        MeshInputException e =
+                catchThrowableOfType(MeshInputException.class, () -> TriangleMeshers.javaMesher().mesh(in));
 
         assertThat(e.getMessage()).contains("[input captured: ");
         assertThat(Paths.get(e.capturePath())).exists();
@@ -107,17 +107,17 @@ class FailureCaptureTest {
 
     @Test
     void strictComparisonCapturesTheInputWhenValidMeshesDiffer() {
-        TriangleMesher reference = input -> {
-            TriangleMesherOutput output = TriangleMeshers.javaMesher().mesh(input);
-            assertThat(output).as("reference mesh").isNotNull();
-            assertThat(output.segmentMarkerList).as("reference segment markers").isNotNull();
-            output.segmentMarkerList[0] = 2;
-            return output;
-        };
+        TriangleMesher reference =
+                input -> {
+                    TriangleMesherOutput output = TriangleMeshers.javaMesher().mesh(input);
+                    assertThat(output).as("reference mesh").isNotNull();
+                    assertThat(output.segmentMarkerList).as("reference segment markers").isNotNull();
+                    output.segmentMarkerList[0] = 2;
+                    return output;
+                };
         TriangleMesher mesher = TriangleMeshers.comparing(TriangleMeshers.javaMesher(), reference);
 
-        MeshContractException failure = catchThrowableOfType(
-                MeshContractException.class, () -> mesher.mesh(square()));
+        MeshContractException failure = catchThrowableOfType(MeshContractException.class, () -> mesher.mesh(square()));
 
         assertThat(failure).as("strict comparison failure").isNotNull();
         assertThat(failure.getMessage()).contains("mesher outputs differ", "[input captured: ");
@@ -126,8 +126,7 @@ class FailureCaptureTest {
         Path dump = Paths.get(capturePath);
         assertThat(dump).exists();
         TriangleMesherInput repro = TriangleJson.readInput(dump);
-        assertThat(repro).as("comparison repro input").isNotNull()
-                .returns(4, input -> input.numberOfPoints);
+        assertThat(repro).as("comparison repro input").isNotNull().returns(4, input -> input.numberOfPoints);
     }
 
     @Test
