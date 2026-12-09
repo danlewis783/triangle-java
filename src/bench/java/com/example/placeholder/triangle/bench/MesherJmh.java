@@ -37,7 +37,8 @@ import java.util.concurrent.TimeUnit;
  *       random clouds almost never reach;
  *   <li>{@code qual-*}: the Ruppert refinement kernel at growing triangle counts (smaller max-area =&gt; more Steiner
  *       points). This path runs the hot coordinate-access loop the most, so it is where a vertex-store representation
- *       change is most visible;
+ *       change is most visible; {@code qual-200k-q30} refines 200,000 scattered points at 30 degrees, where the
+ *       triangles refinement visits one after another lie far apart in memory;
  *   <li>{@code ref-*-q33}: captured regression inputs at a hard angle bound (from {@code
  *       src/bench/resources/inputs/regression}, so they must be run from the repo root, as {@code ./gradlew jmh} does):
  *       {@code ref-hole-q33} is the documented fine-hole case (segment splits + hole carving), {@code ref-circle-q33} a
@@ -66,6 +67,7 @@ public class MesherJmh {
         "qual-a1e-4",
         "qual-a1e-5",
         "qual-a1e-6",
+        "qual-200k-q30",
         "ref-hole-q33",
         "ref-circle-q33",
         "ref-rings-q33"
@@ -111,6 +113,8 @@ public class MesherJmh {
                 return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-5);
             case "qual-a1e-6":
                 return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-6);
+            case "qual-200k-q30":
+                return BenchmarkInputs.square(200_000, 30);
             case "ref-hole-q33":
                 return regression("rectangle-solid-with-hole.poly");
             case "ref-circle-q33":
