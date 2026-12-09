@@ -1,1 +1,1 @@
-rootProject.name = "triangle-java"
+rootProject.name = "triangle-jvm"

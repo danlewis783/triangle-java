@@ -35,7 +35,7 @@ public final class NativeLibraryLoader {
         String resource = "/" + resourcePrefix() + "/" + fileName;
         try {
             byte[] bytes = read(resource);
-            Path dir = Paths.get(System.getProperty("java.io.tmpdir"), "triangle-java-native", sha256(bytes));
+            Path dir = Paths.get(System.getProperty("java.io.tmpdir"), "triangle-jvm-native", sha256(bytes));
             Path file = dir.resolve(fileName);
             if (!Files.isRegularFile(file)) {
                 extract(bytes, dir, file);

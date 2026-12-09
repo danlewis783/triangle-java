@@ -118,14 +118,14 @@ java {
 // the vendored src/main/resources/win32-x86-64/triangle.dll.
 //
 // Besides the JDK, they need:
-//   - the Triangle checkout on its light branch, which they expect at ../triangle; -PtriangleDir=<path> names
+//   - the Triangle checkout on its light branch, which they expect at ../triangle-c; -PtriangleDir=<path> names
 //     another;
 //   - Visual Studio or its Build Tools with the x64 C++ compiler and a Windows SDK, which vswhere finds;
 //   - SWIG on the PATH.
 // Each DLL is bundled in the jar under win32-x86-64/, where NativeLibraryLoader finds it.
 // ---------------------------------------------------------------------------------------------------------------------
 
-val triangleDir = file(providers.gradleProperty("triangleDir").getOrElse("../triangle"))
+val triangleDir = file(providers.gradleProperty("triangleDir").getOrElse("../triangle-c"))
 
 // The Visual Studio installer puts vswhere at this fixed path, and vswhere prints the MSBuild of the newest
 // installation that has the x64 C++ compiler.

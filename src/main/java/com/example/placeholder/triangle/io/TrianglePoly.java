@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * A written file opens with comments giving the switches the native bindings pass for the input ({@link
  * NativeTriangle#switches}), for example:
  * <pre>
- * # Triangle .poly input written by triangle-java. Replay it in native Triangle with:
+ * # Triangle .poly input written by triangle-jvm. Replay it in native Triangle with:
  * #   triangle -pq33.0AanzQ case.poly
  * # switches: pq33.0AanzQ
  * </pre>
@@ -50,7 +50,7 @@ public final class TrianglePoly {
         validate(input);
         String switches = NativeTriangle.switches(input);
         StringBuilder b = new StringBuilder();
-        b.append("# Triangle .poly input written by triangle-java. Replay it in native Triangle with:\n");
+        b.append("# Triangle .poly input written by triangle-jvm. Replay it in native Triangle with:\n");
         b.append("#   triangle -").append(switches).append(' ').append(path.getFileName()).append('\n');
         b.append("# switches: ").append(switches).append('\n');
 

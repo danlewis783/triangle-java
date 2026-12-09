@@ -1,4 +1,4 @@
-# triangle-java
+# triangle-jvm
 
 Jonathan Shewchuk's [Triangle](https://www.cs.cmu.edu/~quake/triangle.html)
 mesh generator for Java — constrained quality Delaunay triangulation of a
@@ -16,7 +16,7 @@ Triangle's license (see [Licensing](#licensing)).
 Targets **Java 8**. Build with Gradle (`gradlew`). The build compiles the JNI
 and SWIG bindings' DLLs, so besides the JDK it needs:
 
-- the C Triangle repository on its `light` branch, at `../triangle` by
+- the C Triangle repository on its `light` branch, at `../triangle-c` by
   default (`-PtriangleDir=<path>` names another checkout);
 - Visual Studio or its Build Tools, with the x64 C++ compiler and a Windows
   SDK (the build finds them with `vswhere`);
