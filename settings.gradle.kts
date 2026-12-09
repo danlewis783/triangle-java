@@ -17,6 +17,8 @@ include("api")
 include("ports:java8")
 include("bindings:jna", "bindings:jni", "bindings:swig")
 
-// Not published: the inputs and golden meshes the tests share, and the tests and benchmarks that compare the meshers.
+// Not published: the native libraries the bindings are tested against, the inputs and golden meshes the tests share,
+// and the tests and benchmarks that compare the meshers.
+include("natives")
 include("fixtures")
 include("matrix")

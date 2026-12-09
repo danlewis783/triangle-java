@@ -29,7 +29,7 @@ Each step ends in something that can be run.
 Done when the same 788 tests pass. Only `api`, the ports and the bindings
 are published, so a consumer still sees a Java 8 library.
 
-## 2. Add a `natives` subproject that builds the three libraries
+## 2. Add a `natives` subproject that builds the three libraries (done)
 
 - Each library exports `triangulate` and `trifree` through `triangle.h`'s
   C interface. Rust already builds a `cdylib` and a `staticlib`.

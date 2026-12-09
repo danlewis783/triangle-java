@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Builds the two libraries of a triangle-c tree, triangle.dll and triangle-static.lib, with the tree's own projects
+  in msvc, into OutDir rather than the tree's build directory.
+
+  Properties, which pass on to both projects:
+    TriangleDir  the triangle-c tree
+    OutDir       where the libraries go, ending in a backslash
+    ObjDir       where the intermediate files go, a directory for each project
+  and Configuration and Platform, as for the projects themselves.
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Library Include="$(TriangleDir)\msvc\triangle.vcxproj" AdditionalProperties="IntDir=$(ObjDir)\triangle\" />
+    <Library Include="$(TriangleDir)\msvc\triangle-static.vcxproj"
+             AdditionalProperties="IntDir=$(ObjDir)\triangle-static\" />
+  </ItemGroup>
+
+  <Target Name="Build">
+    <Error Condition="!Exists('$(TriangleDir)\msvc\triangle.vcxproj')"
+           Text="$(TriangleDir)\msvc\triangle.vcxproj not found: TriangleDir must be a triangle-c tree." />
+    <MSBuild Projects="@(Library)" BuildInParallel="true" />
+  </Target>
+</Project>

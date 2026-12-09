@@ -14,10 +14,15 @@ without new baselines. Being a modified version of Triangle, it is under
 Triangle's license (see [Licensing](#licensing)).
 
 Targets **Java 8**. Build with Gradle (`gradlew`). The build compiles the JNI
-and SWIG bindings' DLLs, so besides the JDK it needs:
+and SWIG bindings' DLLs and the native libraries of `natives`, so besides the
+JDK it needs:
 
 - the C Triangle repository on its `light` branch, at `../triangle-c` by
   default (`-PtriangleDir=<path>` names another checkout);
+- the Rust port's repository, at `../triangle-rust` by default
+  (`-PtriangleRustDir=<path>` names another checkout), and Cargo on the
+  `PATH`;
+- Git on the `PATH`;
 - Visual Studio or its Build Tools, with the x64 C++ compiler and a Windows
   SDK (the build finds them with `vswhere`);
 - SWIG on the `PATH`.
@@ -29,6 +34,7 @@ The build is split into subprojects:
 | `api` | `triangle-api` | the mesher interface, the input and output types, `TriangleMeshers`, the decorators, the contracts, and their tests |
 | `ports/java8` | `triangle-java8` | the pure-Java port of Triangle |
 | `bindings/jna`, `bindings/jni`, `bindings/swig` | `triangle-jna`, `triangle-jni`, `triangle-swig` | the bindings to native Triangle |
+| `natives` | — | the native libraries the bindings are to be tested against: C original, C light, and Rust |
 | `fixtures` | — | the inputs and golden meshes the tests share |
 | `matrix` | — | the tests that compare the meshers (`ExactMatchTest`, `DifferentialTest`, …) and the benchmarks |
 
@@ -38,7 +44,7 @@ implementation it wants; that brings `triangle-api` with it.
 `TriangleMeshers.javaMesher()` and the other implementation factories find
 their class on the classpath and throw `IllegalStateException` if its artifact
 is missing. The conventions the subprojects share, and the MSBuild helper of
-the JNI and SWIG builds, are in the included build `build-logic`.
+the native builds, are in the included build `build-logic`.
 
 ---
 
@@ -283,6 +289,21 @@ compared with native Triangle directly, by `ExactMatchTest`.
 The JNI and SWIG DLLs (`trianglejni.dll`, `triangleswig.dll`) are not vendored:
 every build compiles them from the Triangle checkout (the `triangleJni` and
 `triangleSwig` tasks), with the same compiler settings as Triangle's own build.
+
+`./gradlew :natives:assemble` builds the three native libraries the bindings
+are to be tested against, each from its sibling checkout, into
+`natives/build/natives/<backend>`: the DLL `triangle-<backend>.dll`, the
+static library `triangle-<backend>.lib`, and the `triangle.h` it was built
+with. All three link the Microsoft runtime statically.
+
+| Backend | Built from |
+|---|---|
+| `c-original` | Triangle 1.6 as Shewchuk wrote it: the `triangle-c` commit `-PtriangleOriginalRef` names (by default `main`), taken from Git with `git archive`, so the checkout stays on `light` and its uncommitted changes are left out |
+| `c-light` | the working tree of `triangle-c`, as the JNI and SWIG glue compiles it, with its own MSBuild projects |
+| `rust` | the working tree of `triangle-rust`, with `cargo build --release` and its own `.cargo\config.toml` (`RUSTFLAGS` is ignored) |
+
+The bindings don't use them yet. `NativeLibrariesTest` (`./gradlew
+:natives:test`) loads each DLL and triangulates a few points with it.
 
 `win32-x86-64` is JNA's resource prefix for 64-bit Windows. For other platforms,
 build the corresponding shared libraries and place them under the matching
