@@ -48,15 +48,12 @@ val libraryProperties = mapOf(
     "ffm" to "triangle.matrix.library",
 )
 
-// The FFM binding needs Java 25, so its cells run the test classes, which target Java 8, on Java 25, with test's
-// dependencies and the binding resolved for Java 25.
 val java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
-val ffmCellDependencies = configurations.dependencyScope("ffmCellDependencies")
-dependencies {
-    "ffmCellDependencies"(project(":bindings:ffm"))
-}
-val ffmCellClasspath = configurations.resolvable("ffmCellClasspath") {
-    extendsFrom(configurations.testImplementation.get(), configurations.testRuntimeOnly.get(), ffmCellDependencies.get())
+
+// A classpath of the given configurations' dependencies resolved for Java 25, which takes the Java 25 libraries (the
+// FFM binding and the Java 25 port) that a Java 8 classpath can't.
+fun java25Classpath(name: String, vararg from: Configuration) = configurations.resolvable(name) {
+    extendsFrom(*from)
     attributes {
         attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
         attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
@@ -68,6 +65,17 @@ val ffmCellClasspath = configurations.resolvable("ffmCellClasspath") {
         attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
     }
 }
+
+// The FFM binding needs Java 25, so its cells run the test classes, which target Java 8, on Java 25, with test's
+// dependencies and the binding resolved for Java 25.
+val ffmCellDependencies = configurations.dependencyScope("ffmCellDependencies")
+dependencies {
+    "ffmCellDependencies"(project(":bindings:ffm"))
+}
+val ffmCellClasspath = java25Classpath(
+    "ffmCellClasspath",
+    configurations.testImplementation.get(), configurations.testRuntimeOnly.get(), ffmCellDependencies.get(),
+)
 
 for (backend in BINDING_BACKENDS) {
     fun resolved(name: String, path: String, usage: String) =
@@ -107,6 +115,40 @@ tasks.check {
     dependsOn(cellTests)
 }
 
+// The Java 25 row of the test matrix: the Java 25 port, called from Java 25 code in src/java25Test/java. Its tests hold
+// the port to native Triangle bit for bit on ExactMatchTest's cases, and to the Java 8 port through the mesher API, so
+// they see test's classes and dependencies. check runs them; -PexactFilter=<text> runs only the exact cases whose name
+// contains the text, as for exactTest.
+testing {
+    suites {
+        register<JvmTestSuite>("java25Test") {
+            useJUnitJupiter(libs.versions.junit.jupiter)
+            dependencies {
+                implementation(project(":ports:java25"))
+                implementation(sourceSets.test.get().output)
+            }
+            targets.all {
+                testTask.configure {
+                    javaLauncher = java25
+                    // JNA, which computes the native meshes, loads native code.
+                    jvmArgs("--enable-native-access=ALL-UNNAMED")
+                    providers.gradleProperty("exactFilter").orNull?.let { systemProperty("triangle.exact.filter", it) }
+                }
+            }
+        }
+    }
+}
+configurations.named("java25TestImplementation") { extendsFrom(configurations.testImplementation.get()) }
+configurations.named("java25TestRuntimeOnly") { extendsFrom(configurations.testRuntimeOnly.get()) }
+tasks.named<JavaCompile>("compileJava25TestJava") {
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release = 25
+}
+
+tasks.check {
+    dependsOn(testing.suites.named("java25Test"))
+}
+
 // Runs only ExactMatchTest, which test runs with the rest: the Java port of Triangle against native Triangle, bit for
 // bit. -PexactFilter=<text> runs only the cases whose name contains the text.
 tasks.register<Test>("exactTest") {
@@ -118,12 +160,40 @@ tasks.register<Test>("exactTest") {
     providers.gradleProperty("exactFilter").orNull?.let { systemProperty("triangle.exact.filter", it) }
 }
 
+// The benchmarks' Java 25 runs (bench25 and jmh25) add the Java 25 port to the benchmark classes, which target Java 8,
+// and run them on Java 25, with their dependencies resolved for Java 25.
+val bench25Dependencies = configurations.dependencyScope("bench25Dependencies")
+dependencies {
+    "bench25Dependencies"(project(":ports:java25"))
+}
+val bench25Classpath = java25Classpath(
+    "bench25Classpath",
+    configurations["benchImplementation"], configurations["benchRuntimeOnly"], bench25Dependencies.get(),
+)
+
+// Runs a task on Java 25 with the Java 25 port.
+fun JavaExec.onJava25() {
+    javaLauncher = java25
+    classpath = bench.output + bench25Classpath.get()
+    // The native bindings load native code.
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
 // A directory of .poly files given in --args is relative to the root of the repository.
 tasks.register<JavaExec>("bench") {
     group = "verification"
     description = "Runs the mesher micro-benchmark (Java vs JNA)."
     mainClass = "com.example.placeholder.triangle.bench.MesherBenchmark"
     classpath = bench.runtimeClasspath
+    workingDir = rootDir
+}
+
+// bench on Java 25, which adds the Java 25 port's column; takes the same --args.
+tasks.register<JavaExec>("bench25") {
+    group = "verification"
+    description = "Runs the mesher micro-benchmark on Java 25 (Java 8 port, Java 25 port, and JNA)."
+    mainClass = "com.example.placeholder.triangle.bench.MesherBenchmark"
+    onJava25()
     workingDir = rootDir
 }
 
@@ -153,19 +223,30 @@ tasks.register<JavaExec>("profile") {
 }
 
 // Statistically rigorous benchmarks via JMH (proper warmup, forks, variance).
-// The forked measurement JVM inherits this task's launcher, so it measures on
-// the Java 8 toolchain, like the shipped artifact and the `bench` task above; set
-// javaLauncher here to measure on a newer JVM instead. Pass JMH args through, e.g.:
+// The forked measurement JVM inherits the task's launcher and JVM arguments, so
+// jmh measures on the Java 8 toolchain, like the shipped artifact and the `bench`
+// task above, and leaves out the Java 25 port; jmh25 measures on Java 25, the
+// Java 25 port included. Pass JMH args through, e.g.:
 //   ./gradlew jmh --args="qual -f 1 -prof gc"
-// Besides the console output, the results are written as JSON to matrix/build/jmh.json.
-tasks.register<JavaExec>("jmh") {
+// Besides the console output, the results are written as JSON to matrix/build/<task>.json.
+fun JavaExec.jmh(vararg options: String) {
     group = "verification"
-    description = "Runs the JMH mesher benchmarks (Java, JNA, JNI, and SWIG; size sweep)."
     mainClass = "org.openjdk.jmh.Main"
-    classpath = bench.runtimeClasspath
     // An argument provider, not args(...): --args replaces args, but these come after it.
-    val results = layout.buildDirectory.file("jmh.json")
+    val results = layout.buildDirectory.file("$name.json")
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("-rf", "json", "-rff", results.get().asFile.path)
+        listOf(*options, "-rf", "json", "-rff", results.get().asFile.path)
     })
+}
+
+tasks.register<JavaExec>("jmh") {
+    description = "Runs the JMH mesher benchmarks (Java, JNA, JNI, and SWIG; size sweep)."
+    classpath = bench.runtimeClasspath
+    jmh("-e", """MesherJmh\.java25$""")
+}
+
+tasks.register<JavaExec>("jmh25") {
+    description = "Runs the JMH mesher benchmarks on Java 25 (Java 8 and 25 ports, JNA, JNI, and SWIG)."
+    onJava25()
+    jmh()
 }

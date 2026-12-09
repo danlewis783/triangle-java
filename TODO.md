@@ -82,13 +82,17 @@ memory, so the matrix compares its edges as a set, or not at all.
 Written by hand, in `bindings/ffm`. Its cells, `ffmCOriginalTest`,
 `ffmCLightTest` and `ffmRustTest`, run `BindingCellTest` on Java 25.
 
-## 6. Write the Java 25 port
+## 6. Write the Java 25 port (done)
 
 - A rewrite of the Java 8 port in `ports/java25` that uses the new
   language features.
 - The matrix checks that it is exact from its first test.
 - The Java 25 caller lives beside it, in `matrix` or in its own
   subproject.
+
+In `ports/java25`, package `impl.java25`, as `triangle-java25`; the
+Java 25 caller is `matrix`'s `java25Test` suite: `Java25ExactMatchTest`
+and `Java25TriangleMesherTest`.
 
 ## The matrix
 

@@ -22,8 +22,8 @@ import org.openjdk.jmh.annotations.Warmup;
 import java.util.concurrent.TimeUnit;
 
 /**
- * JMH benchmark of the pure-Java mesher against the bindings to the native Triangle library (JNA, JNI, and SWIG)
- * across a size sweep, with proper warmup, JVM forks and variance - the statistically rigorous companion to the rough
+ * JMH benchmark of the pure-Java meshers (the Java 8 port and, on Java 25, the Java 25 port) against the bindings to the
+ * native Triangle library (JNA, JNI, and SWIG) across a size sweep, with proper warmup, JVM forks and variance - the statistically rigorous companion to the rough
  * wall-clock {@link MesherBenchmark}. The three bindings run the same C code, so their difference is the cost of each
  * way of crossing into it.
  * <p>
@@ -45,7 +45,8 @@ import java.util.concurrent.TimeUnit;
  *       whose segment-split cascade is the encroachment stress case).
  * </ul>
  * Run all of it with {@code ./gradlew jmh}, or filter and tune, e.g. {@code ./gradlew jmh --args="qual -f 1 -prof gc"}.
- * The forked JVM is Java 8 (the artifact target); see the {@code jmh} task to measure on a newer one.
+ * The forked JVM is Java 8 (the artifact target), and the Java 25 port is left out; {@code ./gradlew jmh25} measures on
+ * Java 25, the Java 25 port included.
  */
 @State(Scope.Benchmark)
 @BenchmarkMode(Mode.AverageTime)
@@ -74,6 +75,7 @@ public class MesherJmh {
     public String scenario;
 
     private TriangleMesher java;
+    private TriangleMesher java25;
     private TriangleMesher jna;
     private TriangleMesher jni;
     private TriangleMesher swig;
@@ -82,6 +84,14 @@ public class MesherJmh {
     @Setup(Level.Trial)
     public void setUp() {
         java = TriangleMeshers.javaMesher();
+        try {
+            java25 = TriangleMeshers.java25Mesher();
+        } catch (IllegalStateException e) {
+            // Before Java 25 the port is not on the classpath; only its benchmark fails.
+            java25 = in -> {
+                throw e;
+            };
+        }
         jna = TriangleMeshers.jnaMesher();
         jni = TriangleMeshers.jniMesher();
         swig = TriangleMeshers.swigMesher();
@@ -132,6 +142,11 @@ public class MesherJmh {
     @Benchmark
     public TriangleMesherOutput java() {
         return java.mesh(input);
+    }
+
+    @Benchmark
+    public TriangleMesherOutput java25() {
+        return java25.mesh(input);
     }
 
     @Benchmark

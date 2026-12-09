@@ -3,8 +3,8 @@
 Jonathan Shewchuk's [Triangle](https://www.cs.cmu.edu/~quake/triangle.html)
 mesh generator for Java — constrained quality Delaunay triangulation of a
 planar straight-line graph (PSLG) with holes and regions — behind a small
-facade, both as a pure-Java port and through four bindings to the native C
-library: JNA, JNI, and SWIG, and FFM on Java 25.
+facade, both as a pure-Java port, on Java 8 and on Java 25, and through four
+bindings to the native C library: JNA, JNI, and SWIG, and FFM on Java 25.
 
 The pure-Java mesher is a **port of Triangle that produces native Triangle's
 mesh exactly**: for the same input and switches, the same vertices, triangles,
@@ -13,7 +13,8 @@ consumer whose regression baselines come from native Triangle can switch to it
 without new baselines. Being a modified version of Triangle, it is under
 Triangle's license (see [Licensing](#licensing)).
 
-Targets **Java 8**, except the FFM binding, which needs Java 25. Build with
+Targets **Java 8**, except the Java 25 port and the FFM binding, which need
+Java 25. Build with
 Gradle (`gradlew`). The build compiles the JNI and SWIG bindings' DLLs and the
 native libraries of `natives`, so besides JDKs 8 and 25 it needs:
 
@@ -34,15 +35,16 @@ The build is split into subprojects:
 |---|---|---|
 | `api` | `triangle-api` | the mesher interface, the input and output types, `TriangleMeshers`, the decorators, the contracts, and their tests |
 | `ports/java8` | `triangle-java8` | the pure-Java port of Triangle |
+| `ports/java25` | `triangle-java25` | the same port rewritten in Java 25's language features |
 | `bindings/jna`, `bindings/jni`, `bindings/swig` | `triangle-jna`, `triangle-jni`, `triangle-swig` | the bindings to native Triangle |
 | `bindings/ffm` | `triangle-ffm` | the FFM binding to native Triangle, on Java 25 |
 | `natives` | — | the native libraries the bindings are to be tested against: C original, C light, and Rust |
 | `fixtures` | — | the inputs and golden meshes the tests share |
-| `matrix` | — | the tests that compare the meshers (`ExactMatchTest`, `DifferentialTest`, …) and the benchmarks |
+| `matrix` | — | the tests that compare the meshers (`ExactMatchTest`, `DifferentialTest`, …), with the Java 25 port's in `src/java25Test`, and the benchmarks |
 
 Only the API, the port, and the bindings are published, each as a Java 8
-library in the group `com.example.placeholder`, except `triangle-ffm`, a
-Java 25 library. A consumer depends on the
+library in the group `com.example.placeholder`, except `triangle-java25` and
+`triangle-ffm`, Java 25 libraries. A consumer depends on the
 implementation it wants; that brings `triangle-api` with it.
 `TriangleMeshers.javaMesher()` and the other implementation factories find
 their class on the classpath and throw `IllegalStateException` if its artifact
@@ -83,9 +85,9 @@ The consumer depends only on the `com.example.placeholder.triangle` package:
 - **`TriangleMesherInput` / `TriangleMesherOutput`** — plain-data DTOs
   (interleaved primitive arrays). They are both the natural Java model and the
   marshalling boundary for the native bindings.
-- **`TriangleMeshers`** — factory: `javaMesher()`, `jnaMesher()`,
-  `jniMesher()`, `swigMesher()`, `ffmMesher(Path)`, `validating(...)`,
-  `differential(...)`, `comparing(...)`.
+- **`TriangleMeshers`** — factory: `javaMesher()`, `java25Mesher()`,
+  `jnaMesher()`, `jniMesher()`, `swigMesher()`, `ffmMesher(Path)`,
+  `validating(...)`, `differential(...)`, `comparing(...)`.
 
 Output triangles are linear (three corners). **Neighbour-slot convention:**
 `neighborList[3*i + j]` is the triangle across the edge *opposite corner `j`* of
@@ -112,6 +114,8 @@ com.example.placeholder.triangle            facade: TriangleMesher, DTOs, Triang
       JavaTriangleMesher               adapter to Triangle
       Triangle, TriangleException      the port's entry point and its errors
       DivConq, Segments, Carve, Refine, …  one class per module of Triangle
+    .java25                  the same port in Java 25's language features (ports/java25)
+      Java25TriangleMesher             adapter to Triangle
     .jna                     JNA binding to native Triangle (bindings/jna)
       JnaTriangleMesher                JNA adapter to triangle.dll
       TriangulateIO, TriangleLibrary   JNA struct + binding
@@ -186,6 +190,31 @@ limits them) without changing the result. Refinement runs on one thread.
 
 The port's entry point, `Triangle.triangulate(switches, input)`, can also be
 called directly with any of the reduced Triangle's switches.
+
+### `Java25TriangleMesher` — the pure-Java port on Java 25
+
+The same port, rewritten in the language features of Java 9 to 25, in
+`ports/java25`. Its algorithms, the order of its floating-point operations,
+and the order in which it allocates and visits mesh items are the Java 8
+port's, so it gives the same mesh; what changes is how the code says it:
+
+- the input, the output, and the switches are records (`Triangle.Input` is
+  built with `Input.of(points)` and `with…` methods), and so are the values
+  the algorithms hand each other, such as a point location's result and
+  handle, a circumcentre, and the vertex arrangement;
+- the C library's result codes are enums, `TriangleException`'s status
+  among them, which exhaustive switches take apart;
+- the pools, the sort keys, and the pending random seed are sealed
+  hierarchies;
+- the threads come from `Thread.ofPlatform()`, and patterns, `var`,
+  switch expressions, and unnamed variables replace casts and boilerplate.
+
+The arithmetic keeps its explicit primitive types, so no `var` changes
+whether a value is an `int` or a `double`. `TriangleMeshers.java25Mesher()`
+returns it; it needs Java 25. On Java 25 it is as fast as the Java 8 port on
+the same JVM (JMH, 2026-12-09: within 5% in every scenario, and equal on the
+geometric mean), and about 9% faster than the Java 8 port on Java 8, the
+JVM's gain.
 ### `JnaTriangleMesher` — JNA adapter
 
 Marshals the input DTO into native memory, calls the native `triangulate()`
@@ -386,6 +415,13 @@ all but the binding cells), among others:
   and `FfmTriangleMesherTest` check each binding's raw failure status.
 - `DecoratorsTest`, `DifferentialTest` — the decorators and the
   java-vs-JNA fuzz, which requires identical output.
+- `Java25ExactMatchTest` and `Java25TriangleMesherTest` — the Java 25 row of
+  the matrix, written in Java 25 in `matrix`'s `java25Test` suite and run on
+  Java 25: the Java 25 port against native Triangle on `ExactMatchTest`'s
+  cases, bit for bit, single- and multi-threaded; and through the mesher API,
+  every scenario and regression fixture gives the native mesh and the Java 8
+  port's, also from many virtual threads at once. `-PexactFilter` applies to
+  it too. `ports/java25` has the same module tests as `ports/java8`.
 
 `ScenarioFixtures` holds the shared input scenarios (a port of the C
 `scenarios.c`); `MeshDump` parses the vendored reference meshes. Both are in
@@ -397,8 +433,9 @@ which other subprojects see in its jar.
 ## Benchmarks
 
 `./gradlew jmh` runs the JMH benchmarks of the Java mesher and all three native
-bindings, and writes the results to `matrix/build/jmh.json` as well as the
-console.
+bindings on Java 8, and writes the results to `matrix/build/jmh.json` as well as
+the console. `./gradlew jmh25` runs them on Java 25 with the Java 25 port as
+well, into `matrix/build/jmh25.json`.
 `./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
 synthetic suites, or a directory of captured `.poly` inputs, relative to the
 repository's root):
@@ -407,6 +444,9 @@ repository's root):
 ./gradlew bench --args="heavy"
 ./gradlew bench --args="fixtures/src/main/resources/inputs/regression"
 ```
+
+`./gradlew bench25` takes the same arguments and runs on Java 25, adding the
+Java 25 port's time and its ratio to the Java 8 port's.
 
 The captured corpus (real consumer + fuzz inputs, all at the q=33 bound that drove
 the refinement work) is catalogued — by geometry — in
@@ -437,9 +477,9 @@ the refinement work) is catalogued — by geometry — in
 
 ## Licensing
 
-The pure-Java mesher (`com.example.placeholder.triangle.impl.java`) is a
-modified version of Jonathan Shewchuk's **Triangle**, translated into Java, and
-stays under Triangle's copyright and license: free for private, research, and
+The pure-Java meshers (`com.example.placeholder.triangle.impl.java` and
+`impl.java25`) are a modified version of Jonathan Shewchuk's **Triangle**,
+translated into Java, and stay under Triangle's copyright and license: free for private, research, and
 institutional use; source and object code of a modified version must be freely
 available without charge; distribution as part of a commercial system only by
 direct arrangement with the author.

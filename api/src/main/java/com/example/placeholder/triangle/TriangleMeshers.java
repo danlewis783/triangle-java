@@ -14,12 +14,13 @@ import java.util.function.Consumer;
 /**
  * Factory for {@link TriangleMesher} implementations and decorators. The consumer depends only on this and {@link
  * TriangleMesher}; the concrete implementations stay in {@code com.example.placeholder.triangle.impl} and its
- * subpackages: {@code java} (pure Java), and {@code jna}, {@code jni}, {@code swig}, and {@code ffm} (the bindings to
- * the native Triangle library).
+ * subpackages: {@code java} and {@code java25} (pure Java, on Java 8 and on Java 25), and {@code jna}, {@code jni},
+ * {@code swig}, and {@code ffm} (the bindings to the native Triangle library).
  * <p>
- * Each implementation comes in its own artifact, {@code triangle-java8}, {@code triangle-jna}, {@code triangle-jni},
- * {@code triangle-swig}, or {@code triangle-ffm}, which depends on this one ({@code triangle-api}). The methods that
- * return one find its class on the classpath and throw {@link IllegalStateException} if its artifact is not there.
+ * Each implementation comes in its own artifact, {@code triangle-java8}, {@code triangle-java25}, {@code triangle-jna},
+ * {@code triangle-jni}, {@code triangle-swig}, or {@code triangle-ffm}, which depends on this one
+ * ({@code triangle-api}). The methods that return one find its class on the classpath and throw
+ * {@link IllegalStateException} if its artifact is not there.
  */
 public final class TriangleMeshers {
 
@@ -77,6 +78,17 @@ public final class TriangleMeshers {
     /** The pure-Java implementation (constrained Delaunay + Ruppert refinement). */
     public static TriangleMesher javaMesher() {
         return create("com.example.placeholder.triangle.impl.java.JavaTriangleMesher", "triangle-java8");
+    }
+
+    /**
+     * The pure-Java implementation on Java 25: the port of {@link #javaMesher()} rewritten in the language's newer
+     * features, which gives the same meshes.
+     *
+     * @return the mesher
+     * @throws UnsupportedClassVersionError if the JVM is older than Java 25
+     */
+    public static TriangleMesher java25Mesher() {
+        return create("com.example.placeholder.triangle.impl.java25.Java25TriangleMesher", "triangle-java25");
     }
 
     /**

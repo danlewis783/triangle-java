@@ -20,7 +20,7 @@ One interface, one factory, flat DTOs:
   prefer `TriangleMesherInput.builder()`, which derives every count so the
   count/array mismatches the input contract rejects cannot be constructed.
 - `TriangleMeshers` — the factory: `javaMesher()` (the Java port of Triangle),
-  `jnaMesher()`, `jniMesher()`, and `swigMesher()` (the JNA, JNI, and SWIG
+  `java25Mesher()` (the same port in Java 25's language features), `jnaMesher()`, `jniMesher()`, and `swigMesher()` (the JNA, JNI, and SWIG
   bindings to native Triangle; `jnaMesher(Path)` loads another build of it),
   `ffmMesher(Path)` (the FFM binding, on Java 25, to a build loaded by path),
   and the decorators `validating(...)`,
@@ -33,13 +33,13 @@ One interface, one factory, flat DTOs:
   Triangle's program reads as is; every capture and regression fixture is one.
 
 Everything else lives in `impl` and may change freely: the decorators and
-failure capture in `impl` itself, the pure-Java mesher in `impl.java`, and the
-bindings to native Triangle in `impl.jna`, `impl.jni`, `impl.swig`, and
+failure capture in `impl` itself, the pure-Java meshers in `impl.java` and
+`impl.java25`, and the bindings to native Triangle in `impl.jna`, `impl.jni`, `impl.swig`, and
 `impl.ffm`.
 
-Each implementation is its own subproject and artifact: `ports/java8`, and
-`bindings/jna`, `bindings/jni`, `bindings/swig`, and `bindings/ffm` (the one
-that needs Java 25 rather than 8). The rest of the API,
+Each implementation is its own subproject and artifact: `ports/java8`,
+`ports/java25`, `bindings/jna`, `bindings/jni`, `bindings/swig`, and
+`bindings/ffm` (`ports/java25` and `bindings/ffm` need Java 25 rather than 8). The rest of the API,
 `impl` itself included, is in `api`, which they depend on; `TriangleMeshers`
 finds each implementation's class on the classpath. The tests that compare
 meshers with each other, and the benchmarks, are in `matrix`; the inputs and
@@ -84,6 +84,17 @@ and the switches, and the input is captured like any other failure.
    neighbours are written to new arrays, several pieces at once once the mesh
    is large enough.
 
+`impl.java25` (`ports/java25`) is the same port rewritten in the language
+features of Java 9 to 25, class for class and method for method. Records carry
+what the Java 8 port keeps in mutable objects and `int[1]` holders (the input,
+the output, the switches, a point location's result, a circumcentre, the
+vertex arrangement); the C library's result codes are enums that exhaustive
+switches take apart; the pools, the sort keys, and the pending random seed are
+sealed hierarchies. The arithmetic, the allocation and traversal order, and
+the threads' division of the work are the Java 8 port's, so it gives the same
+mesh, and `Java25ExactMatchTest` holds it to native Triangle as
+`ExactMatchTest` holds the Java 8 port.
+
 `Mesh` holds the mesh in arrays indexed by slot: six `int`s per triangle
 (three neighbour links, three corners), subsegment links, area bounds,
 attributes, and the vertices' coordinates, markers, and types. A link is an
@@ -121,7 +132,9 @@ PSLGs, duplicates, the regression fixtures, and three large cases, under more
 than forty switch strings — through the port and through native Triangle by
 JNA, and requires the same status, and on success the same counts and every
 output array bit for bit. It runs each case again with the grain lowered and 2 to 16
-threads, so the parallel paths run on small inputs too.
+threads, so the parallel paths run on small inputs too. `Java25ExactMatchTest`,
+in `matrix`'s `java25Test` suite, does the same for the Java 25 port, on
+Java 25.
 
 ## The contracts (how correctness is defined)
 
@@ -160,8 +173,9 @@ which the strict handler turns into an exception).
   cases whose name contains the text.
 - Exploration harnesses: `./gradlew bench` (java-vs-JNA wall clock over
   synthetic suites or a directory of captured `.poly` inputs), `./gradlew jmh`
-  (statistically rigorous sweep of the Java mesher and all three bindings,
-  saved to `matrix/build/jmh.json`), `./gradlew profile --args="<scenario> <s>"`
+  (statistically rigorous sweep of the Java mesher and all three bindings on
+  Java 8, saved to `matrix/build/jmh.json`; `./gradlew jmh25` and
+  `./gradlew bench25` run on Java 25 with the Java 25 port as well), `./gradlew profile --args="<scenario> <s>"`
   (JFR recording of the pure-Java mesher; inspect with `jfr view hot-methods`).
 
 ## Performance posture
@@ -193,6 +207,34 @@ and takes the Java port 1.3× native's time on large meshes and up to 2.2× on
 the small captured cases. On Java 21 or 25 it is 7–25% faster than on Java 8. The
 Rust port, with the same mesh layout, refines in about 0.86× native's time, so
 the rest of the gap is the JIT's code rather than the algorithm.
+
+The Java 25 port, measured with `jmh25` against the Java 8 port on the same
+Java 25 JVM, and against the Java 8 port on Java 8 (`jmh`), in ms per mesh,
+with JMH's 99.9% error (2026-12-09; the rows marked * ran again with 4 forks, 5
+warmup and 10 measurement iterations, after the default run was noisy):
+
+| Scenario | Java 8 port, Java 8 | Java 8 port, Java 25 | Java 25 port, Java 25 | 25 / 8 on Java 25 |
+| --- | ---: | ---: | ---: | ---: |
+| `cdt-1k` | 0.85 ±7% | 0.76 ±2% | 0.79 ±2% | 1.04 |
+| `cdt-10k`* | 5.34 ±0% | 5.06 ±3% | 4.92 ±2% | 0.97 |
+| `cdt-50k`* | 17.4 ±1% | 16.3 ±5% | 15.8 ±5% | 0.97 |
+| `cdt-500k`* | 164 ±2% | 151 ±3% | 159 ±5% | 1.05 |
+| `cdt-grid-50k`* | 20.1 ±1% | 17.9 ±2% | 17.9 ±7% | 1.00 |
+| `qual-a1e-2` | 0.13 ±2% | 0.11 ±2% | 0.11 ±2% | 0.96 |
+| `qual-a1e-3` | 1.38 ±4% | 1.32 ±1% | 1.30 ±1% | 0.98 |
+| `qual-a1e-4` | 13.4 ±2% | 13.5 ±2% | 13.5 ±9% | 1.00 |
+| `qual-a1e-5`* | 197 ±4% | 177 ±1% | 175 ±2% | 0.99 |
+| `qual-a1e-6` | 2231 ±5% | 1980 ±3% | 1999 ±7% | 1.01 |
+| `qual-200k-q30`* | 619 ±4% | 558 ±4% | 534 ±0% | 0.96 |
+| `ref-hole-q33`* | 2.48 ±3% | 2.33 ±1% | 2.36 ±2% | 1.01 |
+| `ref-circle-q33` | 1.32 ±2% | 1.33 ±2% | 1.39 ±5% | 1.04 |
+| `ref-rings-q33`* | 8.89 ±4% | 6.94 ±1% | 7.03 ±1% | 1.01 |
+
+On the same JVM the ports are equally fast: every ratio is within 5% of 1, and
+their geometric mean is 1.00. The records the Java 25 port returns from
+point location and the circumcentre computation cost nothing measurable. What
+Java 25 gains over Java 8 is the JVM's: about 9% on the geometric mean,
+for either port.
 
 The JMH sweep and the bench suites are the regression guard; the profile task
 records non-safepoint debug information, so its samples land on the lines that
