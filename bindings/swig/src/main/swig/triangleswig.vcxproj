@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Runs SWIG on TriangleSwig.i, which writes the Java classes and a C wrapper, and builds triangleswig.dll from that
-  wrapper, with Triangle compiled in. SWIG must be on the PATH, or Swig must name it.
+  Builds the C wrapper SWIG generates from TriangleSwig.i into a DLL linked to the static library of one build of
+  Triangle. The Gradle build runs SWIG first.
 
-  The Gradle build (build-logic's Msbuild.kt) sets NativeDir (where the DLL goes), TriangleDir (the Triangle
-  checkout), JdkHome (for jni.h), and JavaSourceDir (the source root for the Java classes).
+  The Gradle build (build-logic's Msbuild.kt) sets NativeDir (where the DLL goes), TargetName (the DLL's name, such as
+  triangleswig-rust), TriangleBackend (c-light or rust), TriangleIncludeDir (the directory of the library's
+  triangle.h), TriangleLib (the static library), JdkHome (for jni.h), and WrapperSource (SWIG's C wrapper).
 -->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
@@ -30,14 +31,16 @@
     <OutDir>$(NativeDir)\</OutDir>
     <IntDir>$(NativeDir)\obj\$(MSBuildProjectName)\</IntDir>
     <LinkIncremental>false</LinkIncremental>
-    <Swig Condition="'$(Swig)' == ''">swig</Swig>
-    <JavaPackageDir>$(JavaSourceDir)\com\example\placeholder\triangle\impl\swig</JavaPackageDir>
+    <!-- The Windows libraries that Rust's standard library calls, as cargo rustc -print native-static-libs lists them;
+         kernel32 and the C runtime are linked anyway. -->
+    <TriangleSystemLibs Condition="'$(TriangleBackend)' == 'rust'">ntdll.lib;userenv.lib;ws2_32.lib;dbghelp.lib;synchronization.lib;</TriangleSystemLibs>
   </PropertyGroup>
 
-  <!-- An optimized build without debug information, statically linked to the Microsoft runtime. -->
+  <!-- An optimized build without debug information, statically linked to the Microsoft runtime, as the libraries
+       are. -->
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(TriangleDir);$(JdkHome)\include;$(JdkHome)\include\win32;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(TriangleIncludeDir);$(JdkHome)\include;$(JdkHome)\include\win32;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <Optimization>MaxSpeed</Optimization>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -45,35 +48,18 @@
       <WarningLevel>Level3</WarningLevel>
     </ClCompile>
     <Link>
+      <AdditionalDependencies>$(TriangleLib);$(TriangleSystemLibs)%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
 
   <ItemGroup>
-    <!-- SWIG writes the C wrapper and the Java classes. It starts from an empty package directory, so that a class that
-         TriangleSwig.i no longer produces does not linger. TriangleSwig.i includes triangle.h, so rerun SWIG when it
-         changes. -->
-    <CustomBuild Include="TriangleSwig.i">
-      <Message>SWIG %(Filename)%(Extension)</Message>
-      <Command>if exist "$(JavaPackageDir)" rd /s /q "$(JavaPackageDir)" || exit /b 1
-mkdir "$(JavaPackageDir)" || exit /b 1
-"$(Swig)" -java -package com.example.placeholder.triangle.impl.swig -I"$(TriangleDir)" -outdir "$(JavaPackageDir)" -o "$(IntDir)TriangleSwig_wrap.c" "%(FullPath)" || exit /b 1</Command>
-      <AdditionalInputs>$(TriangleDir)\triangle.h</AdditionalInputs>
-      <Outputs>$(IntDir)TriangleSwig_wrap.c;$(JavaPackageDir)\TriangleSwig.java</Outputs>
-    </CustomBuild>
-    <ClCompile Include="$(IntDir)TriangleSwig_wrap.c" />
-    <!-- Triangle itself, with the definitions, floating-point model, and warning level of Triangle's own build. Its exact
-         predicates depend on the order of floating-point operations, which /fp:strict keeps. -->
-    <ClCompile Include="$(TriangleDir)\triangle.c">
-      <PreprocessorDefinitions>NO_TIMER;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <FloatingPointModel>Strict</FloatingPointModel>
-      <WarningLevel>Level1</WarningLevel>
-    </ClCompile>
+    <ClCompile Include="$(WrapperSource)" />
   </ItemGroup>
 
   <Target Name="CheckProperties" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(NativeDir)' == '' or '$(TriangleDir)' == '' or '$(JdkHome)' == '' or '$(JavaSourceDir)' == ''"
-           Text="Set NativeDir, TriangleDir, JdkHome, and JavaSourceDir, as the Gradle build does." />
+    <Error Condition="'$(NativeDir)' == '' or '$(TriangleIncludeDir)' == '' or '$(TriangleLib)' == '' or '$(JdkHome)' == '' or '$(WrapperSource)' == ''"
+           Text="Set NativeDir, TriangleIncludeDir, TriangleLib, JdkHome, and WrapperSource, as the Gradle build does." />
   </Target>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

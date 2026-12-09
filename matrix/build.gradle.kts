@@ -1,5 +1,5 @@
-// The tests that compare the meshers with each other (the port with native Triangle bit for bit, and the bindings
-// with each other) and the benchmarks. Not published.
+// The tests that compare the meshers with each other (the port with native Triangle bit for bit, and each binding with
+// each native library against the port) and the benchmarks. Not published.
 plugins {
     id("triangle.java-conventions")
 }
@@ -26,6 +26,54 @@ dependencies {
     // annotation processor (emits the BenchmarkList + generated harness classes).
     "benchImplementation"(libs.jmh.core)
     "benchAnnotationProcessor"(libs.jmh.generator.annprocess)
+}
+
+// The cells of the test matrix's Java 8 rows: each binding with each backend, in a JVM of its own, since JNI and SWIG
+// bind their native methods to the first glue DLL the JVM loads. BindingCellTest learns its cell from system
+// properties: the binding, and for JNA the backend's DLL from natives, for JNI and SWIG the binding's glue linked to
+// the backend. test leaves BindingCellTest out; check runs every cell, and cellTests runs only them.
+tasks.test {
+    useJUnitPlatform { excludeTags("cell") }
+}
+
+val cellTests = tasks.register("cellTests") {
+    group = "verification"
+    description = "Tests each binding with each backend, in a JVM of its own."
+}
+
+// The system property that names each binding's library.
+val libraryProperties = mapOf(
+    "jna" to "triangle.matrix.library", "jni" to "triangle.jni.library", "swig" to "triangle.swig.library",
+)
+
+for (backend in BINDING_BACKENDS) {
+    fun resolved(name: String, path: String, usage: String) =
+        files(resolveNative("$name${camelCase(backend)}", path, usage, backend)).elements.map { it.single().asFile }
+
+    // JNA loads the backend's DLL; JNI and SWIG load their glue linked to the backend.
+    val libraries = mapOf(
+        "jna" to resolved("natives", ":natives", NATIVES_USAGE).map { it.resolve("triangle-$backend.dll") },
+        "jni" to resolved("jni", ":bindings:jni", GLUE_USAGE),
+        "swig" to resolved("swig", ":bindings:swig", GLUE_USAGE),
+    )
+    for ((binding, library) in libraries) {
+        val property = libraryProperties.getValue(binding)
+        val test = tasks.register<Test>("$binding${camelCase(backend)}Test") {
+            group = "verification"
+            description = "Tests the $binding binding with $backend."
+            testClassesDirs = sourceSets.test.get().output.classesDirs
+            classpath = sourceSets.test.get().runtimeClasspath
+            useJUnitPlatform { includeTags("cell") }
+            systemProperty("triangle.matrix.binding", binding)
+            inputs.file(library).withPropertyName("library")
+            jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-D$property=${library.get().path}") })
+        }
+        cellTests { dependsOn(test) }
+    }
+}
+
+tasks.check {
+    dependsOn(cellTests)
 }
 
 // Runs only ExactMatchTest, which test runs with the rest: the Java port of Triangle against native Triangle, bit for

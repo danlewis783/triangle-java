@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Builds trianglejni.dll: the JNI glue in trianglejni.c, with Triangle compiled in.
+  Builds the JNI glue in trianglejni.c into a DLL linked to the static library of one build of Triangle.
 
-  The Gradle build (build-logic's Msbuild.kt) sets NativeDir (where the DLL goes), TriangleDir (the Triangle
-  checkout), JdkHome (for jni.h), and JniHeaderDir (where javac writes the header of TriangleJni.java's native
-  methods).
+  The Gradle build (build-logic's Msbuild.kt) sets NativeDir (where the DLL goes), TargetName (the DLL's name, such as
+  trianglejni-rust), TriangleBackend (c-light or rust), TriangleIncludeDir (the directory of the library's triangle.h),
+  TriangleLib (the static library), JdkHome (for jni.h), and JniHeaderDir (where javac writes the header of
+  TriangleJni.java's native methods).
 -->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
@@ -30,12 +31,16 @@
     <OutDir>$(NativeDir)\</OutDir>
     <IntDir>$(NativeDir)\obj\$(MSBuildProjectName)\</IntDir>
     <LinkIncremental>false</LinkIncremental>
+    <!-- The Windows libraries that Rust's standard library calls, as cargo rustc -print native-static-libs lists them;
+         kernel32 and the C runtime are linked anyway. -->
+    <TriangleSystemLibs Condition="'$(TriangleBackend)' == 'rust'">ntdll.lib;userenv.lib;ws2_32.lib;dbghelp.lib;synchronization.lib;</TriangleSystemLibs>
   </PropertyGroup>
 
-  <!-- An optimized build without debug information, statically linked to the Microsoft runtime. -->
+  <!-- An optimized build without debug information, statically linked to the Microsoft runtime, as the libraries
+       are. -->
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(TriangleDir);$(JdkHome)\include;$(JdkHome)\include\win32;$(JniHeaderDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(TriangleIncludeDir);$(JdkHome)\include;$(JdkHome)\include\win32;$(JniHeaderDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <Optimization>MaxSpeed</Optimization>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -43,24 +48,18 @@
       <WarningLevel>Level3</WarningLevel>
     </ClCompile>
     <Link>
+      <AdditionalDependencies>$(TriangleLib);$(TriangleSystemLibs)%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
 
   <ItemGroup>
     <ClCompile Include="trianglejni.c" />
-    <!-- Triangle itself, with the definitions, floating-point model, and warning level of Triangle's own build. Its exact
-         predicates depend on the order of floating-point operations, which /fp:strict keeps. -->
-    <ClCompile Include="$(TriangleDir)\triangle.c">
-      <PreprocessorDefinitions>NO_TIMER;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <FloatingPointModel>Strict</FloatingPointModel>
-      <WarningLevel>Level1</WarningLevel>
-    </ClCompile>
   </ItemGroup>
 
   <Target Name="CheckProperties" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(NativeDir)' == '' or '$(TriangleDir)' == '' or '$(JdkHome)' == '' or '$(JniHeaderDir)' == ''"
-           Text="Set NativeDir, TriangleDir, JdkHome, and JniHeaderDir, as the Gradle build does." />
+    <Error Condition="'$(NativeDir)' == '' or '$(TriangleIncludeDir)' == '' or '$(TriangleLib)' == '' or '$(JdkHome)' == '' or '$(JniHeaderDir)' == ''"
+           Text="Set NativeDir, TriangleIncludeDir, TriangleLib, JdkHome, and JniHeaderDir, as the Gradle build does." />
   </Target>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

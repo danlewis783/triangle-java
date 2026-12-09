@@ -3,8 +3,7 @@
 //
 //   c-original  Triangle 1.6 as Shewchuk wrote it: the triangle-c commit -PtriangleOriginalRef names, by default
 //               main, taken from Git, so the checkout can stay on light;
-//   c-light     the working tree of the triangle-c checkout (-PtriangleDir, by default ../triangle-c), as the JNI
-//               and SWIG glue compiles it;
+//   c-light     the working tree of the triangle-c checkout (-PtriangleDir, by default ../triangle-c);
 //   rust        the working tree of the triangle-rust checkout (-PtriangleRustDir, by default ../triangle-rust).
 //
 // Each goes into build/natives/<backend>: triangle-<backend>.dll, the static library triangle-<backend>.lib, and the
@@ -12,7 +11,8 @@
 // no Visual C++ redistributable and the static libraries need /MT.
 //
 // Besides what the C builds need (see build-logic's Msbuild.kt), this needs Git, and Cargo on the PATH. The tests
-// load each DLL and triangulate a few points with it. Not published.
+// load each DLL and triangulate a few points with it. Other subprojects get each backend's directory through the
+// variants build-logic's Natives.kt describes. Not published.
 plugins {
     id("triangle.java-conventions")
 }
@@ -119,6 +119,11 @@ val rust = tasks.register<Sync>("rust") {
 
 tasks.assemble {
     dependsOn(cOriginal, cLight, rust)
+}
+
+// Each backend's directory, for the bindings' glue and the tests of the bindings.
+for ((backend, libraries) in listOf("c-original" to cOriginal, "c-light" to cLight, "rust" to rust)) {
+    offerNative("natives${camelCase(backend)}", NATIVES_USAGE, backend, libraries.map { it.destinationDir })
 }
 
 tasks.test {

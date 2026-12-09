@@ -41,7 +41,7 @@ are published, so a consumer still sees a Java 8 library.
   static library and `triangle.h`) to `C:\tools\mvn-local-repo` and
   resolve it by version.
 
-## 3. Pass the library to each binding as a parameter
+## 3. Pass the library to each binding as a parameter (done)
 
 - JNA, and FFM later, load `triangle-<backend>.dll` by path.
 - JNI and SWIG glue is built once per library and linked to its static

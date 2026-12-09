@@ -6,13 +6,15 @@ import com.example.placeholder.triangle.impl.NativeLibraryLoader;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * JNI binding to native Triangle. The C side is {@code src/main/c/trianglejni.c}, built into {@code trianglejni.dll}
- * with Triangle compiled in, and bundled on the classpath for {@link NativeLibraryLoader}.
+ * JNI binding to native Triangle. The C side is {@code src/main/c/trianglejni.c}, built once for each build of Triangle
+ * the bindings are tested against and linked to its static library. The jar bundles the glue linked to C light as
+ * {@code trianglejni.dll}, which {@link NativeLibraryLoader} loads unless the system property
+ * {@code triangle.jni.library} names another glue DLL, such as {@code trianglejni-rust.dll}.
  */
 final class TriangleJni {
 
     static {
-        NativeLibraryLoader.load("trianglejni");
+        NativeLibraryLoader.load("trianglejni", "triangle.jni.library");
     }
 
     /** The status {@link #triangulate} returns on success, {@code TRIANGLE_OK} in triangle.h. */

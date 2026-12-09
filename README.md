@@ -67,7 +67,7 @@ TriangleMesherOutput out = mesher.mesh(in);
 ```
 
 ```
-./gradlew test      # predicates, contracts, the port against native Triangle, bindings
+./gradlew check     # predicates, contracts, the port against native Triangle, bindings
 ```
 
 ---
@@ -103,7 +103,8 @@ com.example.placeholder.triangle            facade: TriangleMesher, DTOs, Triang
       DifferentialTriangleMesher       decorator: run two, require the same output
       ComparingTriangleMesher          decorator: run two, compare as meshes
       NativeTriangle                   switches + failures, shared by bindings
-      NativeLibraryLoader              loads the JNI and SWIG DLLs from their jars
+      NativeLibraryLoader              loads the JNI and SWIG DLLs from their jars,
+                                       or from a file a system property names
     .java                    pure-Java mesher: the port of Triangle (ports/java8)
       JavaTriangleMesher               adapter to Triangle
       Triangle, TriangleException      the port's entry point and its errors
@@ -191,12 +192,19 @@ Triangle's description (`tristrerror`) and captures the input like any other
 meshing failure. Several threads may mesh at once: the light build keeps no
 global state.
 
+`TriangleMeshers.jnaMesher(Path)` loads another build of Triangle with the
+same C interface from a file instead, such as the Rust port's
+`triangle-rust.dll`. Meshers of different libraries can be used side by side
+in one JVM.
+
 ### `JniTriangleMesher` — JNI adapter
 
 The same call through hand-written JNI glue
 (`bindings/jni/src/main/c/trianglejni.c`): it hands the input arrays to
 `triangulate()` and copies Triangle's output straight into the output DTO's
-fields. The glue is built with Triangle compiled in, as `trianglejni.dll`.
+fields. The glue is built once for each build of Triangle the bindings are
+tested against, linked to its static library: `trianglejni-c-light.dll` and
+`trianglejni-rust.dll`.
 
 ### `SwigTriangleMesher` — SWIG adapter
 
@@ -204,16 +212,20 @@ The same call through classes SWIG generates from
 `bindings/swig/src/main/swig/TriangleSwig.i`: Java fills a `TriangulateIo`
 struct with C arrays and calls `triangulate()` much as the JNA adapter does.
 The interface adds functions that copy whole arrays across JNI, rather than
-one element per call. SWIG's C wrapper is built with Triangle compiled in, as
-`triangleswig.dll`.
+one element per call. SWIG runs once, on C light's `triangle.h`; its C wrapper
+is built once for each build of Triangle, linked to its static library:
+`triangleswig-c-light.dll` and `triangleswig-rust.dll`.
 
 All three bindings check the input the same way, ask Triangle for the same
 mesh with the same switches (`NativeTriangle`), and report failures the same
-way, so their outputs are equal field for field; `NativeBindingsTest` checks
-that. Gradle builds the JNI and SWIG DLLs from the Triangle checkout and
-bundles each in its binding's jar under `win32-x86-64/`, as the JNA jar bundles
-`triangle.dll`; `NativeLibraryLoader` copies each to a directory under
-`java.io.tmpdir` named by its hash and loads it from there.
+way, so their outputs are equal field for field; `BindingCellTest` checks
+that. The JNI and SWIG jars bundle the glue linked to C light under
+`win32-x86-64/`, as `trianglejni.dll` and `triangleswig.dll`, as the JNA jar
+bundles `triangle.dll`; `NativeLibraryLoader` copies each to a directory under
+`java.io.tmpdir` named by its hash and loads it from there. The system
+properties `triangle.jni.library` and `triangle.swig.library` name another glue
+DLL to load instead. A JVM binds the `native` methods to the first glue it
+loads, so the choice holds for the whole JVM.
 
 How fast each binding is, measured with `./gradlew jmh` (Java 8, 2 forks,
 2026-12-08):
@@ -286,12 +298,13 @@ The mesh files are validated **structurally** (by `MeshValidator`). They exist
 to prove `MeshValidator` is a correct oracle at each phase; the port is
 compared with native Triangle directly, by `ExactMatchTest`.
 
-The JNI and SWIG DLLs (`trianglejni.dll`, `triangleswig.dll`) are not vendored:
-every build compiles them from the Triangle checkout (the `triangleJni` and
-`triangleSwig` tasks), with the same compiler settings as Triangle's own build.
+The JNI and SWIG DLLs are not vendored: every build compiles the glue and
+links it to each backend's static library from `natives` (the tasks
+`triangleJniCLight`, `triangleJniRust`, `triangleSwigCLight`, and
+`triangleSwigRust`, after `generateSwig`).
 
 `./gradlew :natives:assemble` builds the three native libraries the bindings
-are to be tested against, each from its sibling checkout, into
+are tested against, each from its sibling checkout, into
 `natives/build/natives/<backend>`: the DLL `triangle-<backend>.dll`, the
 static library `triangle-<backend>.lib`, and the `triangle.h` it was built
 with. All three link the Microsoft runtime statically.
@@ -299,11 +312,15 @@ with. All three link the Microsoft runtime statically.
 | Backend | Built from |
 |---|---|
 | `c-original` | Triangle 1.6 as Shewchuk wrote it: the `triangle-c` commit `-PtriangleOriginalRef` names (by default `main`), taken from Git with `git archive`, so the checkout stays on `light` and its uncommitted changes are left out |
-| `c-light` | the working tree of `triangle-c`, as the JNI and SWIG glue compiles it, with its own MSBuild projects |
+| `c-light` | the working tree of `triangle-c`, with its own MSBuild projects |
 | `rust` | the working tree of `triangle-rust`, with `cargo build --release` and its own `.cargo\config.toml` (`RUSTFLAGS` is ignored) |
 
-The bindings don't use them yet. `NativeLibrariesTest` (`./gradlew
-:natives:test`) loads each DLL and triangulates a few points with it.
+`NativeLibrariesTest` (`./gradlew :natives:test`) loads each DLL and
+triangulates a few points with it. The bindings are tested with C light and
+Rust; C original is not yet one of them, because its `triangulate()` returns
+no status and ends the process on bad input. The subprojects pass the
+libraries and the glue to each other as variants told apart by a backend
+attribute (`build-logic`'s `Natives.kt`).
 
 `win32-x86-64` is JNA's resource prefix for 64-bit Windows. For other platforms,
 build the corresponding shared libraries and place them under the matching
@@ -314,7 +331,8 @@ to learn that prefix.
 
 ## Tests
 
-`./gradlew test` runs the tests of every subproject, among others:
+`./gradlew check` runs the tests of every subproject (`./gradlew test` runs
+all but the binding cells), among others:
 
 - `PredicatesTest` — predicate signs vs the oracle (298).
 - `ContractTest` — `MeshValidator` against known-good meshes, plus a teeth-test
@@ -326,13 +344,18 @@ to learn that prefix.
   every count and output array bit for bit; then the same cases again on 2 to
   16 threads. `./gradlew exactTest -PexactFilter=<text>` runs only the cases
   whose name contains the text. It, `JavaTriangleMesherTest`,
-  `NativeBindingsTest`, and `DifferentialTest` are in `matrix`.
+  `BindingCellTest`, and `DifferentialTest` are in `matrix`.
 - `JavaTriangleMesherTest` — the adapter: every scenario and regression
   fixture is contract-valid and equal to the JNA mesh. `PredicatesTest`,
   `DivConqTest`, `SegmentsTest`, `CarveTest`, `QualityTestTest`,
   `CircumcenterTest`, `BehaviorTest`, and `MeshTest` test the port's modules.
-- `NativeBindingsTest` — the JNA, JNI, and SWIG pipelines end to end, and
-  their agreement field for field; `JnaTriangleMesherTest`,
+- `BindingCellTest` — one cell of the test matrix: the JNA, JNI, or SWIG
+  pipeline end to end with C light or Rust, on every scenario and regression
+  fixture, whose mesh must be contract-valid and the Java port's field for
+  field, and on many threads at once. JNI and SWIG can't load two glue DLLs in
+  one JVM, so each cell is a `Test` task of its own in `matrix`: `jnaCLightTest`,
+  `jnaRustTest`, `jniCLightTest`, `jniRustTest`, `swigCLightTest`, and
+  `swigRustTest`. `./gradlew cellTests` runs them all. `JnaTriangleMesherTest`,
   `JniTriangleMesherTest`, and `SwigTriangleMesherTest` check each binding's
   raw failure status.
 - `DecoratorsTest`, `DifferentialTest` — the decorators and the

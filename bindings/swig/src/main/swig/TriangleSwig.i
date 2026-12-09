@@ -25,12 +25,13 @@
 %pragma(java) constantsmodifiers="interface"
 %typemap(javaclassmodifiers) SWIGTYPE, SWIGTYPE *, SWIGTYPE &, SWIGTYPE [] "final class"
 
-/* Load the wrapper DLL, bundled on the classpath, when Java first uses the
-   generated classes. */
+/* Load the wrapper DLL when Java first uses the generated classes: the one
+   the system property triangle.swig.library names, or else the one bundled
+   on the classpath. */
 %pragma(java) jniclassimports="import com.example.placeholder.triangle.impl.NativeLibraryLoader;"
 %pragma(java) jniclasscode=%{
   static {
-    NativeLibraryLoader.load("triangleswig");
+    NativeLibraryLoader.load("triangleswig", "triangle.swig.library");
   }
 %}
 

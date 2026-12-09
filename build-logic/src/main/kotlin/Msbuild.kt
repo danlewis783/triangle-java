@@ -1,20 +1,23 @@
-// Native builds with MSBuild: the JNI and SWIG bindings' glue (adapted from triangle-callers), and the C libraries of
-// the natives subproject. The JNA binding needs none: it loads the vendored triangle.dll in its resources.
+// Native builds with MSBuild: the C libraries of the natives subproject, and the JNI and SWIG bindings' glue (adapted
+// from triangle-callers), which is built once for each backend and linked to its static library from natives. The JNA
+// binding needs no glue: it loads the vendored triangle.dll in its resources, or a library it is given.
 //
 // Besides the JDK, they need:
-//   - the Triangle checkout on its light branch, which they expect at ../triangle-c beside this repository;
+//   - the Triangle checkout on its light branch, which natives expects at ../triangle-c beside this repository;
 //     -PtriangleDir=<path> names another, relative to this repository's root;
 //   - Visual Studio or its Build Tools with the x64 C++ compiler and a Windows SDK, which vswhere finds;
 //   - SWIG on the PATH, for the SWIG binding.
-// The bindings bundle each DLL in their jar under win32-x86-64/, where NativeLibraryLoader finds it.
+// The bindings bundle the glue linked to C light in their jar under win32-x86-64/, where NativeLibraryLoader finds it.
 
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
+import org.gradle.api.file.FileCollection
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Exec
 import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.kotlin.dsl.getByType
+import org.gradle.process.CommandLineArgumentProvider
 import java.io.File
 
 /** The Triangle checkout the native builds compile: `-PtriangleDir`, by default `../triangle-c`. */
@@ -22,25 +25,40 @@ fun Project.triangleDir(): File =
     rootDir.resolve(providers.gradleProperty("triangleDir").getOrElse("../triangle-c")).normalize()
 
 /**
- * Makes this task build the MSBuild project [vcxproj] for Release and x64 into [nativeDir]. MSBuild gets NativeDir,
- * TriangleDir (the Triangle checkout), JdkHome (for jni.h), and each of [properties], which has the form Name=value.
+ * Makes this task build the glue project [vcxproj] for Release and x64 into [nativeDir], as `[target]-[backend].dll`
+ * linked to [backend]'s static library. [natives] is the backend's directory from the natives subproject, which holds
+ * the static library and its triangle.h.
+ *
+ * MSBuild gets NativeDir, TargetName, TriangleBackend, TriangleIncludeDir (the directory of triangle.h), TriangleLib
+ * (the static library), JdkHome (for jni.h), and each of [properties], which has the form Name=value.
  */
-fun Exec.msbuild(vcxproj: String, nativeDir: Provider<Directory>, vararg properties: String) {
-    val triangleDir = project.triangleDir()
+fun Exec.msbuildGlue(
+    vcxproj: String,
+    nativeDir: Provider<Directory>,
+    target: String,
+    backend: String,
+    natives: FileCollection,
+    vararg properties: String,
+) {
     val toolchain = project.extensions.getByType<JavaPluginExtension>().toolchain
     val jdk = project.extensions.getByType<JavaToolchainService>().compilerFor(toolchain).get()
         .metadata.installationPath.asFile
 
     inputs.dir(project.file(vcxproj).parentFile)
-    inputs.files(project.fileTree(triangleDir) { include("triangle.c", "triangle.h") })
+    inputs.files(natives).withPropertyName("natives")
     inputs.property("jdk", jdk.path)
     outputs.dir(nativeDir)
 
     args(
-        vcxproj, "-p:Configuration=Release", "-p:Platform=x64",
-        "-p:NativeDir=${nativeDir.get().asFile.path}", "-p:TriangleDir=${triangleDir.path}", "-p:JdkHome=${jdk.path}",
+        vcxproj, "-p:Configuration=Release", "-p:Platform=x64", "-p:NativeDir=${nativeDir.get().asFile.path}",
+        "-p:TargetName=$target-$backend", "-p:TriangleBackend=$backend", "-p:JdkHome=${jdk.path}",
     )
     args(properties.map { "-p:$it" })
+    // The natives directory is known once the configuration is resolved, when the task runs.
+    argumentProviders.add(CommandLineArgumentProvider {
+        val dir = natives.singleFile
+        listOf("-p:TriangleIncludeDir=${dir.path}", "-p:TriangleLib=${dir.resolve("triangle-$backend.lib").path}")
+    })
     runMsbuild()
 }
 

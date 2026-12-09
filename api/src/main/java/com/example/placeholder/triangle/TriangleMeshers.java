@@ -6,6 +6,8 @@ import com.example.placeholder.triangle.impl.DifferentialTriangleMesher;
 import com.example.placeholder.triangle.impl.ValidatingTriangleMesher;
 
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -28,12 +30,32 @@ public final class TriangleMeshers {
         return create("com.example.placeholder.triangle.impl.jna.JnaTriangleMesher", "triangle-jna");
     }
 
-    /** The JNI binding to the native Triangle library: hand-written C glue in {@code trianglejni.dll}. */
+    /**
+     * The JNA binding to another build of the native Triangle library, one with triangle.h's C interface whose
+     * {@code triangulate} returns a status, such as the Rust port's.
+     *
+     * @param library the library's file, for example {@code triangle-rust.dll}
+     * @return the mesher
+     * @throws UnsatisfiedLinkError if the library cannot be loaded
+     */
+    public static TriangleMesher jnaMesher(Path library) {
+        return create("com.example.placeholder.triangle.impl.jna.JnaTriangleMesher", "triangle-jna", library);
+    }
+
+    /**
+     * The JNI binding to the native Triangle library: hand-written C glue in {@code trianglejni.dll}. The system
+     * property {@code triangle.jni.library} may name glue linked to another build of Triangle instead; whichever glue
+     * the JVM loads first serves every JNI mesher.
+     */
     public static TriangleMesher jniMesher() {
         return create("com.example.placeholder.triangle.impl.jni.JniTriangleMesher", "triangle-jni");
     }
 
-    /** The SWIG binding to the native Triangle library: generated glue in {@code triangleswig.dll}. */
+    /**
+     * The SWIG binding to the native Triangle library: generated glue in {@code triangleswig.dll}. The system property
+     * {@code triangle.swig.library} may name glue linked to another build of Triangle instead; whichever glue the JVM
+     * loads first serves every SWIG mesher.
+     */
     public static TriangleMesher swigMesher() {
         return create("com.example.placeholder.triangle.impl.swig.SwigTriangleMesher", "triangle-swig");
     }
@@ -44,10 +66,11 @@ public final class TriangleMeshers {
     }
 
     /**
-     * Creates an implementation with its public no-argument constructor. What the constructor throws, or the class's
-     * static initializer, is thrown as is, as if the caller had called the constructor.
+     * Creates an implementation with its public constructor that takes {@code arguments}, each of which is a
+     * {@link Path}. What the constructor throws, or the class's static initializer, is thrown as is, as if the caller
+     * had called the constructor.
      */
-    private static TriangleMesher create(String className, String artifact) {
+    private static TriangleMesher create(String className, String artifact, Path... arguments) {
         Class<? extends TriangleMesher> type;
         try {
             type = Class.forName(className, true, TriangleMeshers.class.getClassLoader())
@@ -55,8 +78,10 @@ public final class TriangleMeshers {
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException(className + " is not on the classpath: add " + artifact, e);
         }
+        Class<?>[] parameterTypes = new Class<?>[arguments.length];
+        Arrays.fill(parameterTypes, Path.class);
         try {
-            return type.getConstructor().newInstance();
+            return type.getConstructor(parameterTypes).newInstance((Object[]) arguments);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause();
             if (cause instanceof RuntimeException) {

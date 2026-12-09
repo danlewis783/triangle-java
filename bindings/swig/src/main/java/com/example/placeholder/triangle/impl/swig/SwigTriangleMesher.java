@@ -16,16 +16,19 @@ import java.util.List;
  * {@link TriangleMesher} backed by the native Triangle library via SWIG.
  * <p>
  * SWIG generates {@code TriangleSwig}, {@code TriangulateIo}, and the {@code SWIGTYPE_p_} pointer classes from {@code
- * src/main/swig/TriangleSwig.i} into this package, and builds their C wrapper into {@code triangleswig.dll} with
- * Triangle compiled in. This copies the input arrays into C arrays, calls {@code triangulate()} with switches derived
- * from the input, copies the output mesh back into a {@link TriangleMesherOutput}, and frees the arrays Triangle
- * allocated. The output is the same, field for field, as the JNA binding's.
+ * src/main/swig/TriangleSwig.i} into this package, and the build links their C wrapper to a build of Triangle's static
+ * library. This copies the input arrays into C arrays, calls {@code triangulate()} with switches derived from the
+ * input, copies the output mesh back into a {@link TriangleMesherOutput}, and frees the arrays Triangle allocated. The
+ * output is the same, field for field, as the JNA binding's.
  * <p>
  * The input is checked with {@link InputValidator} first. If Triangle still reports an error, this throws an {@link
  * IllegalStateException} carrying Triangle's description, annotated with the captured input by {@link FailureCapture}.
  * <p>
- * Several threads may mesh at once: the light build of Triangle keeps no global state, and each call here uses its own
- * C arrays and structures.
+ * Several threads may mesh at once: the builds of Triangle the wrapper is linked to, C light and Rust, keep no global
+ * state, and each call here uses its own C arrays and structures.
+ * <p>
+ * The wrapper is chosen for the whole JVM: the bundled {@code triangleswig.dll}, linked to C light, or the wrapper DLL
+ * the system property {@code triangle.swig.library} names, such as {@code triangleswig-rust.dll}.
  */
 public final class SwigTriangleMesher implements TriangleMesher {
 

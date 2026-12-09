@@ -21,7 +21,8 @@ One interface, one factory, flat DTOs:
   count/array mismatches the input contract rejects cannot be constructed.
 - `TriangleMeshers` — the factory: `javaMesher()` (the Java port of Triangle),
   `jnaMesher()`, `jniMesher()`, and `swigMesher()` (the JNA, JNI, and SWIG
-  bindings to native Triangle), and the decorators `validating(...)`,
+  bindings to native Triangle; `jnaMesher(Path)` loads another build of it),
+  and the decorators `validating(...)`,
   `differential(primary, reference, ...)`, `comparing(...)`, and
   `capturing(...)`.
 - `contract.InputValidator` / `contract.MeshValidator` — the two contracts

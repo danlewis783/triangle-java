@@ -243,7 +243,7 @@ class ExactMatchTest {
                 in.regionlist = doubles(input.regions, owned);
                 in.numberofregions = input.regions.length / 4;
 
-                int status = TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
+                int status = TriangleLibrary.bundled().triangulate(switches, in, out, null);
                 if (status != TriangleLibrary.TRIANGLE_OK) {
                     return new Result(status, null);
                 }
@@ -276,7 +276,7 @@ class ExactMatchTest {
                 };
                 for (Pointer pointer : allocated) {
                     if (pointer != null) {
-                        TriangleLibrary.INSTANCE.trifree(pointer);
+                        TriangleLibrary.bundled().trifree(pointer);
                     }
                 }
                 return new Result(0, r);

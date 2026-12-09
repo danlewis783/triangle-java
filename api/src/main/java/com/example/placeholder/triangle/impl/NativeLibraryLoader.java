@@ -12,17 +12,37 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 
 /**
- * Loads a native library bundled on the classpath, for the bindings that load their own (JNI and SWIG); JNA does the
- * same for {@code triangle.dll} by itself.
+ * Loads a native library bundled on the classpath, or a file a system property names, for the bindings that load their
+ * own (JNI and SWIG); JNA does the same for {@code triangle.dll} by itself.
  * <p>
- * The library is read from JNA's resource prefix for the platform (only {@code /win32-x86-64/} is bundled) and copied
- * to a directory under {@code java.io.tmpdir} named by the SHA-256 of its bytes. Every JVM that bundles the same build
- * shares that copy, and a rebuilt library gets a directory of its own. Windows cannot delete a DLL that is loaded, so
- * the copy stays for the next run instead of being deleted on exit.
+ * A bundled library is read from JNA's resource prefix for the platform (only {@code /win32-x86-64/} is bundled) and
+ * copied to a directory under {@code java.io.tmpdir} named by the SHA-256 of its bytes. Every JVM that bundles the
+ * same build shares that copy, and a rebuilt library gets a directory of its own. Windows cannot delete a DLL that is
+ * loaded, so the copy stays for the next run instead of being deleted on exit.
  */
 public final class NativeLibraryLoader {
 
     private NativeLibraryLoader() {}
+
+    /**
+     * Load the library the system property {@code pathProperty} names, or else the bundled library {@code name}.
+     * <p>
+     * A JVM binds a class's {@code native} methods to the first loaded library that has them, so the property chooses
+     * the library for the whole JVM. The tests use it to run a binding with glue linked to another build of Triangle.
+     *
+     * @param name the bundled library's name without prefix or extension: {@code trianglejni} loads
+     *     {@code trianglejni.dll}
+     * @param pathProperty the system property that may name the library's file instead
+     * @throws UnsatisfiedLinkError if the library cannot be found, copied, or loaded
+     */
+    public static void load(String name, String pathProperty) {
+        String path = System.getProperty(pathProperty);
+        if (path == null) {
+            load(name);
+        } else {
+            System.load(Paths.get(path).toAbsolutePath().toString());
+        }
+    }
 
     /**
      * Load a bundled library.

@@ -2,11 +2,18 @@
    It produces the same TriangleMesherOutput as JnaTriangleMesher, field for
    field. */
 #include <stddef.h>
-/* triangle.h needs REAL, and double is what triangle.c uses. VOID void lets
-   trifree take any pointer without a cast. */
+/* C Triangle's triangle.h needs REAL, and double is what triangle.c uses.
+   VOID void lets trifree take any pointer without a cast. */
 #define REAL double
 #define VOID void
 #include "triangle.h"
+
+/* The Rust port's triangle.h gives the status codes other names, with the
+   same values. */
+#ifndef TRIANGLE_OK
+#define TRIANGLE_OK TRI_OK
+#define TRIANGLE_ENOMEMORY TRI_OUT_OF_MEMORY
+#endif
 
 #include "com_example_placeholder_triangle_impl_jni_TriangleJni.h"
 

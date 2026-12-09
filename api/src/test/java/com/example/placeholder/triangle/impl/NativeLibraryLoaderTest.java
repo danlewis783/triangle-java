@@ -13,4 +13,18 @@ class NativeLibraryLoaderTest {
                 .hasMessageContaining("no-such-library")
                 .hasMessageContaining("not on the classpath");
     }
+
+    @Test
+    void theFileThePropertyNamesIsLoadedInsteadOfTheBundledLibrary() {
+        String property = "triangle.test.library";
+        System.setProperty(property, "no-such-file.dll");
+        try {
+            assertThatThrownBy(() -> NativeLibraryLoader.load("no-such-library", property))
+                    .isInstanceOf(UnsatisfiedLinkError.class)
+                    .hasMessageContaining("no-such-file.dll")
+                    .hasMessageNotContaining("not on the classpath");
+        } finally {
+            System.clearProperty(property);
+        }
+    }
 }

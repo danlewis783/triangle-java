@@ -11,6 +11,7 @@ import com.sun.jna.Pointer;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,10 +25,34 @@ import java.util.List;
  * allocations, and this throws an {@link IllegalStateException} carrying Triangle's description, annotated with the
  * captured input by {@link FailureCapture}.
  * <p>
- * Several threads may mesh at once: the light build of Triangle keeps no global state (its random seed lives in each
- * call's mesh), and each call here uses its own native memory.
+ * Several threads may mesh at once: the builds of Triangle it is tested with, C light and Rust, keep no global state
+ * (the random seed lives in each call's mesh), and each call here uses its own native memory.
  */
 public final class JnaTriangleMesher implements TriangleMesher {
+
+    private final TriangleLibrary library;
+
+    /**
+     * A mesher that calls the {@code triangle.dll} bundled in this jar, a build of the {@code light} branch of the
+     * triangle repository.
+     *
+     * @throws UnsatisfiedLinkError if the platform has no bundled build
+     */
+    public JnaTriangleMesher() {
+        this.library = TriangleLibrary.bundled();
+    }
+
+    /**
+     * A mesher that calls the native library {@code library}: a build of Triangle that exports triangle.h's
+     * {@code triangulate}, {@code trifree}, and {@code tristrerror}, and whose {@code triangulate} returns a status.
+     * Meshers of different libraries may be used side by side in one JVM.
+     *
+     * @param library the library's file, for example {@code triangle-rust.dll}
+     * @throws UnsatisfiedLinkError if the library cannot be loaded
+     */
+    public JnaTriangleMesher(Path library) {
+        this.library = TriangleLibrary.load(library);
+    }
 
     @Override
     public TriangleMesherOutput mesh(TriangleMesherInput input) {
@@ -61,11 +86,11 @@ public final class JnaTriangleMesher implements TriangleMesher {
             }
 
             String switches = NativeTriangle.switches(input);
-            int status = TriangleLibrary.INSTANCE.triangulate(switches, in, out, null);
+            int status = library.triangulate(switches, in, out, null);
             if (status != TriangleLibrary.TRIANGLE_OK) {
                 /* Triangle has freed what it allocated and left out untouched. */
                 throw FailureCapture.annotate(
-                        input, NativeTriangle.failure(status, TriangleLibrary.INSTANCE.tristrerror(status), switches));
+                        input, NativeTriangle.failure(status, library.tristrerror(status), switches));
             }
 
             TriangleMesherOutput result = readOutput(out);
@@ -113,7 +138,7 @@ public final class JnaTriangleMesher implements TriangleMesher {
     }
 
     /** Free only the arrays Triangle allocated; holelist/regionlist alias input. */
-    private static void freeTriangleArrays(TriangulateIO out) {
+    private void freeTriangleArrays(TriangulateIO out) {
         @Nullable
         Pointer[] allocated = {
             out.pointlist,
@@ -129,7 +154,7 @@ public final class JnaTriangleMesher implements TriangleMesher {
         };
         for (Pointer p : allocated) {
             if (p != null) {
-                TriangleLibrary.INSTANCE.trifree(p);
+                library.trifree(p);
             }
         }
     }

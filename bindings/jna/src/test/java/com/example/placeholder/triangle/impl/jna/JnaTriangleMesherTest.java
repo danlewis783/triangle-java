@@ -24,10 +24,10 @@ class JnaTriangleMesherTest {
             in.numberofpoints = 3;
             TriangulateIO out = new TriangulateIO();
 
-            int status = TriangleLibrary.INSTANCE.triangulate("zQ", in, out, null);
+            int status = TriangleLibrary.bundled().triangulate("zQ", in, out, null);
 
             assertThat(status).as("TRIANGLE_EIDENTICAL from triangle.h").isEqualTo(8);
-            assertThat(TriangleLibrary.INSTANCE.tristrerror(status)).contains("same location");
+            assertThat(TriangleLibrary.bundled().tristrerror(status)).contains("same location");
             assertThat(out.trianglelist).as("output left as it was").isNull();
         }
     }
