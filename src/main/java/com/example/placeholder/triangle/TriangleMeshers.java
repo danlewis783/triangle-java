@@ -69,8 +69,8 @@ public final class TriangleMeshers {
     }
 
     /**
-     * Run {@code primary} against {@code reference}, throwing if the primary mesh violates the contract (strict shadow
-     * mode).
+     * Run {@code primary} against {@code reference}, throwing if the primary mesh violates the contract or its output
+     * is not the reference's, value for value (strict shadow mode).
      */
     public static TriangleMesher differential(TriangleMesher primary, TriangleMesher reference) {
         return differential(primary, reference, throwingDivergenceHandler());
@@ -82,10 +82,19 @@ public final class TriangleMeshers {
         return new DifferentialTriangleMesher(primary, reference, handler);
     }
 
-    /** A {@link DivergenceHandler} that throws {@link MeshContractException}. */
+    /** A {@link DivergenceHandler} that throws {@link MeshContractException} on either kind of divergence. */
     public static DivergenceHandler throwingDivergenceHandler() {
-        return (input, primaryViolations, referenceViolations) -> {
-            throw new MeshContractException("primary mesher diverged from the contract", primaryViolations);
+        return new DivergenceHandler() {
+            @Override
+            public void onContractDivergence(
+                    TriangleMesherInput input, List<String> primaryViolations, List<String> referenceViolations) {
+                throw new MeshContractException("primary mesher diverged from the contract", primaryViolations);
+            }
+
+            @Override
+            public void onOutputDivergence(TriangleMesherInput input, List<String> differences) {
+                throw new MeshContractException("primary mesher's output differs from the reference's", differences);
+            }
         };
     }
 }

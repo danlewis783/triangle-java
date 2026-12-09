@@ -2,6 +2,8 @@ package com.example.placeholder.triangle.contract;
 
 import com.example.placeholder.triangle.TriangleMesherOutput;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -13,6 +15,8 @@ import java.util.List;
  * <p>
  * Distinct valid triangulations are reported as differences, including different diagonals or Steiner points.
  * Validation and mesh equality are separate checks.
+ * <p>
+ * {@link #identical} is the stricter check: the same arrays, value for value, in the same order.
  */
 public final class MeshComparison {
 
@@ -28,6 +32,63 @@ public final class MeshComparison {
         compare("segments/markers", first.segments, second.segments, differences);
         compare("neighbors", first.neighbors, second.neighbors, differences);
         return differences;
+    }
+
+    /**
+     * Returns the differences between two outputs field by field: every count, and every array element in order, with
+     * coordinates and attributes compared bit for bit (so {@code 0.0} differs from {@code -0.0}). A missing array
+     * equals an empty one.
+     */
+    public static List<String> identical(TriangleMesherOutput primary, TriangleMesherOutput reference) {
+        List<String> differences = new ArrayList<>();
+        count("numberOfPoints", primary.numberOfPoints, reference.numberOfPoints, differences);
+        count("numberOfTriangles", primary.numberOfTriangles, reference.numberOfTriangles, differences);
+        count("numberOfSegments", primary.numberOfSegments, reference.numberOfSegments, differences);
+        same("pointList", primary.pointList, reference.pointList, differences);
+        same("triangleList", primary.triangleList, reference.triangleList, differences);
+        same("triangleAttributeList", primary.triangleAttributeList, reference.triangleAttributeList, differences);
+        same("neighborList", primary.neighborList, reference.neighborList, differences);
+        same("segmentList", primary.segmentList, reference.segmentList, differences);
+        same("segmentMarkerList", primary.segmentMarkerList, reference.segmentMarkerList, differences);
+        return differences;
+    }
+
+    private static void count(String name, int primary, int reference, List<String> differences) {
+        if (primary != reference) {
+            differences.add(name + ": primary " + primary + ", reference " + reference);
+        }
+    }
+
+    private static void same(String name, double @Nullable [] primary, double @Nullable [] reference,
+            List<String> differences) {
+        double[] first = primary != null ? primary : new double[0];
+        double[] second = reference != null ? reference : new double[0];
+        if (first.length != second.length) {
+            differences.add(name + ": primary length " + first.length + ", reference length " + second.length);
+            return;
+        }
+        for (int i = 0; i < first.length; i++) {
+            if (Double.doubleToLongBits(first[i]) != Double.doubleToLongBits(second[i])) {
+                differences.add(name + "[" + i + "]: primary " + first[i] + ", reference " + second[i]);
+                return;
+            }
+        }
+    }
+
+    private static void same(String name, int @Nullable [] primary, int @Nullable [] reference,
+            List<String> differences) {
+        int[] first = primary != null ? primary : new int[0];
+        int[] second = reference != null ? reference : new int[0];
+        if (first.length != second.length) {
+            differences.add(name + ": primary length " + first.length + ", reference length " + second.length);
+            return;
+        }
+        for (int i = 0; i < first.length; i++) {
+            if (first[i] != second[i]) {
+                differences.add(name + "[" + i + "]: primary " + first[i] + ", reference " + second[i]);
+                return;
+            }
+        }
     }
 
     private static <T> void compare(String name, List<T> first, List<T> second, List<String> differences) {

@@ -9,9 +9,10 @@ gradlew bench --args="src/bench/resources/inputs/regression"
 
 All are at `minAngleDegrees = 33` — the bound that drove the refinement work (see
 `docs/refinement-performance.md`). One of them, `rectangle-solid-with-hole.poly`,
-is the captured consumer case and is also a JUnit regression fixture
-(`JavaTriangleMesherTest.refinesTheCapturedFineHoleRegressionAtQ33`, loaded from a
-copy under `src/test/resources/regression/`).
+is the captured consumer case and is also a JUnit regression fixture (a copy
+under `src/test/resources/regression/`). `ExactMatchTest` meshes every file
+here with the Java mesher and with native Triangle and requires the same
+output.
 
 The bench discovers files by directory scan (`*.poly`), so they can be added or
 removed freely — this README and the filenames are the only catalogue. Each file

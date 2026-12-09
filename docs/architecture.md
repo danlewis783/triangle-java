@@ -1,11 +1,15 @@
 # Architecture
 
 The map of the library: what the pieces are, which invariants hold them
-together, and where to look when something misbehaves. Companion documents:
-[refinement-performance.md](refinement-performance.md) (how the refinement
-kernel got fast, and the C-parity audit) and
-[refinement-small-features.md](refinement-small-features.md) (how it learned to
-terminate on fine features).
+together, and where to look when something misbehaves.
+
+The pure-Java mesher is a port of Triangle that produces native Triangle's
+mesh exactly. It replaced an earlier mesher of this project's own (Bowyer–Watson
+construction and Ruppert refinement), which produced a different valid mesh.
+[refinement-performance.md](refinement-performance.md) and
+[refinement-small-features.md](refinement-small-features.md) record how that
+earlier mesher was made fast and made to terminate; the classes they name are
+gone.
 
 ## The public API
 
@@ -15,59 +19,98 @@ One interface, one factory, flat DTOs:
   whole consumer surface. The DTOs are Triangle-style flat parallel arrays;
   prefer `TriangleMesherInput.builder()`, which derives every count so the
   count/array mismatches the input contract rejects cannot be constructed.
-- `TriangleMeshers` — the factory: `javaMesher()` (the pure-Java pipeline),
+- `TriangleMeshers` — the factory: `javaMesher()` (the Java port of Triangle),
   `jnaMesher()`, `jniMesher()`, and `swigMesher()` (the JNA, JNI, and SWIG
-  bindings to Shewchuk's Triangle), and the
-  decorators `validating(...)`, `differential(primary, reference, ...)`, and
+  bindings to native Triangle), and the decorators `validating(...)`,
+  `differential(primary, reference, ...)`, `comparing(...)`, and
   `capturing(...)`.
 - `contract.InputValidator` / `contract.MeshValidator` — the two contracts
-  (see below).
+  (see below); `contract.MeshComparison` compares two outputs, either as
+  meshes (`compare`, ignoring order) or as arrays (`identical`).
 - `io.TrianglePoly` — the input DTO as a Triangle `.poly` file, which native
   Triangle's program reads as is; every capture and regression fixture is one.
 
 Everything else lives in `impl` and may change freely: the decorators and
 failure capture in `impl` itself, the pure-Java mesher in `impl.java`, and the
-bindings to native Triangle in `impl.jna`, `impl.jni`, and `impl.swig`. The
-pipeline is
-flat-native front to back: the phases hand each other the internal flat stores
-directly (`CdtResult` carries the vertex store, the compacted triangle arena,
-and the recovered subsegments from construction into refinement, adopted
-without copying), and the only conversions are reading the input DTO's arrays
-at the front and writing the output DTO's arrays at the back.
+bindings to native Triangle in `impl.jna`, `impl.jni`, and `impl.swig`.
 
-## The pipeline (pure-Java mesher)
+## The pure-Java mesher
 
-1. **Input contract** — `InputValidator` rejects a structurally broken DTO
-   with named violations before any geometry runs (`MeshInputException`).
-2. **PSLG normalization** (`ConstrainedDelaunayTriangulator.splitIntersections`)
-   — crossing segments split at their intersection; vertices lying exactly on
-   a segment subdivide it (T-junctions), one sorted pass per segment.
-3. **Initial Delaunay** (`DelaunayTriangulator`) — incremental Bowyer-Watson
-   over a super-triangle, insertion in Hilbert-curve order, remembering-walk
-   point location.
-4. **Constraint recovery + carving** (`ConstrainedDelaunayTriangulator.CdtMesh`)
-   — Sloan channel flipping recovers each segment; Lawson flips restore the
-   Delaunay property elsewhere; flood-fill from outside and from hole seeds
-   carves the domain; region seeds flood attributes.
-5. **Refinement** (`JavaTriangleMesher` driving `IncrementalCdt`) — Ruppert
-   with Triangle's improvements: diametral-*lens* encroachment, off-centre
-   Steiner points, concentric-shell segment splitting, the
-   Miller–Pav–Walkington skip for input-imposed small angles, and a 4096-bin
-   worst-first bad-triangle queue. Insertion is constrained Bowyer-Watson with
-   maintained adjacency: O(cavity) per point, no global rework. A vertex-count
-   cap turns a genuinely non-terminating bound into a typed failure.
+`impl.java` is Triangle 1.6, reduced to a library, translated into Java from
+the Rust port of the same reduced Triangle. Each class is one module of the
+Rust port, and each method keeps the name of the C function it translates, so
+the code can be read side by side with `triangle.c`. It is a modified version
+of Triangle and is under Triangle's terms (see
+[`TRIANGLE_LICENSE.txt`](../TRIANGLE_LICENSE.txt)).
 
-Internal representations: vertices in `FlatPointList` (append-only interleaved
-`double[]`), triangles in `FlatTriangleList` (slot arena carrying corners,
-neighbour links, region attribute, and liveness; corners fixed at alloc,
-neighbour links the one mutable facet), segments, index lists, and stacks in
-`IntList` (a growable `int[]`), breadth-first floods and the encroachment
-queue in `IntQueue`, and edge-keyed maps and sets in `LongIntMap` (open
-addressing over a `long[]` and an `int[]`). Geometric truth comes from
-`predicate.Predicates` — exact-sign orient2d/incircle behind a fast filter —
-reached only through `impl.java.Geometry`. Scratch membership uses
-generation-stamped arrays (membership valid iff stamp equals the current
-generation), which is an algorithm, not a container.
+`JavaTriangleMesher` adapts it to `TriangleMesher` the way the native bindings
+adapt the C library: `InputValidator` first, then the switches
+`NativeTriangle` builds for every binding, then `Triangle.triangulate`, whose
+output arrays are mapped onto the output DTO. A `TriangleException` (Triangle's
+status codes, 1–9) becomes an `IllegalStateException` that names the status
+and the switches, and the input is captured like any other failure.
+
+`Triangle.triangulate(switches, input)` runs the C library's steps:
+
+1. **Input** (`Io.validate`, `Io.transfernodes`) — what the switches will
+   read is checked; the vertices are copied into the mesh.
+2. **Delaunay triangulation** (`DivConq`) — divide and conquer with
+   alternating cuts. The halves of each cut are triangulated on separate
+   threads, each in its own run of the triangle array, so every triangle gets
+   the index the C library gives it. The vertices are put in the order the C
+   library's sort leaves them in by selection, without that sort; the sort is
+   gone through on another thread, on ranks, only for the state of the random
+   number generator, which point location reads later.
+3. **Segments** (`Segments`, `Locate`, `Transform`) — each segment is
+   inserted by flipping, splitting where segments cross.
+4. **Holes and regions** (`Carve`) — holes and concavities are carved, and
+   regional attributes and area bounds spread.
+5. **Refinement** (`Refine`, `QualityTest`, `Circumcenter`, `Transform`) —
+   encroached subsegments are split and bad triangles get off-centre Steiner
+   points, from Triangle's queues of bad triangles, on one thread: every
+   insertion depends on the one before.
+6. **Output** (`Io.output`) — the vertices, triangles, segments, and
+   neighbours are written to new arrays, several pieces at once once the mesh
+   is large enough.
+
+`Mesh` holds the mesh in arrays indexed by slot: six `int`s per triangle
+(three neighbour links, three corners), subsegment links, area bounds,
+attributes, and the vertices' coordinates, markers, and types. A link is an
+`int` holding `(slot << 2) | orientation`, which plays the part of the C
+library's tagged pointers. The pools hand out and recycle slots in exactly the
+order the C library's block allocator hands out memory, and traversals visit
+them in the order the C library visits its blocks, because the numbering of
+the output depends on both.
+
+### Why the mesh is the native mesh
+
+Everything that decides the mesh is the C library's, step for step:
+
+- **Arithmetic.** The same floating-point operations in the same order.
+  HotSpot computes `double`s in IEEE double precision on x86-64, as 64-bit
+  MSVC does, and the source contains no fused multiply-adds. `Predicates` is
+  Shewchuk's adaptive exact arithmetic, as in `triangle.c`, not the
+  `BigDecimal` predicates of the contract package, because refinement uses the
+  values of the determinants and not only their signs.
+- **The cosine.** The angle bound goes through `cos`. `StrictMath.cos` gives
+  the bits MSVC's `cos` gives for 20° and 33°, the consumer's bounds
+  (`BehaviorTest` pins them). Over 0–60° in steps of 0.01° the two differ by
+  one unit in the last place at 217 of 6,001 angles; at those a mesh can
+  differ.
+- **Allocation and traversal order**, as above.
+- **Random numbers.** Point location draws from the C library's linear
+  congruential generator; the state is replayed exactly, including the draws
+  of the sort the triangulation no longer runs.
+- **Threads change nothing.** Work runs in parallel only where each thread
+  writes slots fixed in advance.
+
+`ExactMatchTest` (in the `impl.jna` test package) holds the port to this: it
+meshes several thousand inputs — random clouds, star and lattice PSLGs,
+duplicates, the regression fixtures, and three large cases, under more than
+forty switch strings — through the port and through native Triangle by JNA,
+and requires the same status, and on success the same counts and every output
+array bit for bit. It runs each case again with the grain lowered and 2 to 16
+threads, so the parallel paths run on small inputs too.
 
 ## The contracts (how correctness is defined)
 
@@ -79,29 +122,31 @@ generation), which is an algorithm, not a container.
   non-segment edges, segments present as edge chains covering the input
   segments, holes empty, region attributes constant per region, quality bound
   met — except triangles wedged on a concentric shell across a small input
-  angle (the MPW exemption both meshers rely on).
+  angle (Triangle's Miller–Pav–Walkington exemption).
 
-The output contract is deliberately the acceptance bar instead of
-byte-equality with native: two correct meshers legitimately produce different
-valid meshes. `DifferentialTriangleMesher` runs both and compares *contracts*,
-not triangles. Inside the refinement mesh, `IncrementalCdt.adjacencyConsistent`
-cross-checks the hand-maintained neighbour links against a from-scratch
-rebuild (used by the structural tests).
+The output contract is what any mesher must meet. Between the Java mesher and
+the native bindings the bar is identity: `DifferentialTriangleMesher` reports
+a primary mesh that violates the contract, and also one that is valid but not
+the reference's output value for value (`DivergenceHandler.onOutputDivergence`,
+which the strict handler turns into an exception).
 
 ## When something fails
 
-- Every failure path — invalid input, contract violation, non-convergence,
-  unexpected pipeline error — **dumps the input as a `.poly` file and names
-  the file in the exception message** (`[input captured: ...]`). On by default; disable
-  with `-Dtriangle.captureFailures=false`, direct with
+- Every failure path — invalid input, contract violation, a Triangle error
+  status, unexpected pipeline error — **dumps the input as a `.poly` file and
+  names the file in the exception message** (`[input captured: ...]`). On by
+  default; disable with `-Dtriangle.captureFailures=false`, direct with
   `-Dtriangle.captureDir=...`. That file is a ready-made regression fixture:
-  drop it in `src/test/resources/regression/` and it is meshed and
-  contract-validated by both meshers on every test run (see the README there
-  for the case history).
+  drop it in `src/test/resources/regression/` and on every test run it is
+  meshed by the Java mesher, compared with native Triangle, and
+  contract-validated (see the README there for the case history).
 - To capture *every* case, not just failures:
   `TriangleMeshers.capturing(mesher, "name")` with
   `-Dtriangle.captureCases=true` writes each call's input as a `.poly`
   file before meshing.
+- To find the first case where the port and native Triangle part ways,
+  `./gradlew exactTest -PexactFilter=<text>` runs only the `ExactMatchTest`
+  cases whose name contains the text.
 - Exploration harnesses: `./gradlew bench` (java-vs-JNA wall clock over
   synthetic suites or a directory of captured `.poly` inputs), `./gradlew jmh`
   (statistically rigorous sweep of the Java mesher and all three bindings,
@@ -110,10 +155,34 @@ rebuild (used by the structural tests).
 
 ## Performance posture
 
-Fast *enough*, guarded rather than chased: the refinement kernel measures at
-or below native Triangle, construction within ~2x, and mesh sizes total ~+1%
-of native across the regression suite. The JMH sweep and the bench suites are
-the regression guard; the profile task exists so the next performance question
-starts with a measurement. The history — including the experiments that were
-tried and rejected, and the sampler's safepoint-bias lessons — is in
-[refinement-performance.md](refinement-performance.md).
+Measured with JMH on Java 8 and six cores (2 forks), against the JNA binding to
+the current native Triangle, both behind the same input validation
+(2026-12-08):
+
+| Scenario | Java | Native | Ratio |
+| --- | ---: | ---: | ---: |
+| `cdt-1k`: 1,000 random points in a square | 0.85 ms | 0.52 ms | 1.62 |
+| `cdt-10k` | 5.6 ms | 5.9 ms | 0.94 |
+| `cdt-50k` | 20 ms | 34 ms | 0.59 |
+| `cdt-500k` | 176 ms | 430 ms | 0.41 |
+| `cdt-grid-50k`: a 224 × 224 lattice | 20 ms | 40 ms | 0.50 |
+| `qual-a1e-3`: refinement by area, ~1,500 triangles | 1.36 ms | 0.85 ms | 1.60 |
+| `qual-a1e-4`: ~15,000 triangles | 13.8 ms | 9.5 ms | 1.44 |
+| `qual-a1e-5`: ~150,000 triangles | 193 ms | 153 ms | 1.26 |
+| `qual-a1e-6`: ~1,500,000 triangles | 2.27 s | 1.75 s | 1.30 |
+| `ref-hole-q33`: the captured fine-hole case | 2.38 ms | 1.53 ms | 1.55 |
+| `ref-circle-q33`: a 256-gon | 1.33 ms | 0.85 ms | 1.56 |
+| `ref-rings-q33`: a thin annulus | 9.4 ms | 4.2 ms | 2.22 |
+
+Triangulation is faster than native from about 10,000 points on, because it
+runs on several threads and the C library runs on one. Smaller inputs run on
+one thread, and the 1,000-point case takes 1.6× native's time, a fixed cost
+per call that has not been looked into. Refinement runs on one thread in both
+and takes the Java port 1.3× native's time on large meshes and up to 2.2× on
+the small captured cases. On Java 21 or 25 it is 7–25% faster than on Java 8. The
+Rust port, with the same mesh layout, refines in about 0.86× native's time, so
+the rest of the gap is the JIT's code rather than the algorithm.
+
+The JMH sweep and the bench suites are the regression guard; the profile task
+records non-safepoint debug information, so its samples land on the lines that
+ran.

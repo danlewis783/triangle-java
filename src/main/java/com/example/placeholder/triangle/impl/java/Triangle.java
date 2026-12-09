@@ -3,12 +3,12 @@ package com.example.placeholder.triangle.impl.java;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Triangle 1.6, reduced to a library, in Java: a translation of the Rust port triangle-light-rust, which keeps the
- * algorithms, the order of every floating-point operation, and the order in which mesh items are allocated and
- * visited, so that for the same input and switches it produces the same mesh as the C library.
+ * Triangle 1.6, reduced to a library, in Java: a translation of the Rust port of it (the crate {@code triangle} at
+ * commit 2493cfa), which keeps the algorithms, the order of every floating-point operation, and the order in which mesh
+ * items are allocated and visited, so that for the same input and switches it produces the same mesh as the C library.
  * <p>
  * This is a modified version of Jonathan Richard Shewchuk's Triangle and is under Triangle's terms; see
- * THIRD_PARTY_NOTICES.md.
+ * TRIANGLE_LICENSE.txt.
  */
 public final class Triangle {
 

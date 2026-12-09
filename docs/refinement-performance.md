@@ -1,5 +1,10 @@
 # Refinement performance: from 74 s to 0.17 s
 
+> **History.** This describes the pure-Java mesher this project had before
+> 2026-12-08, an implementation of its own that produced a different valid mesh
+> from native Triangle's. It was replaced by a Java port of Triangle that
+> produces native Triangle's mesh exactly (see
+> [architecture.md](architecture.md)); the classes named here no longer exist.
 Status: **complete (slice 5c).** This is the record of how `JavaTriangleMesher`'s
 quality refinement went from pathologically slow to ~1.6× native on the hard
 case — the steps taken, the lessons, and what is left. Companion to

@@ -205,4 +205,8 @@ tasks.processResources {
         from(triangleJni) { include("trianglejni.dll") }
         from(triangleSwig) { include("triangleswig.dll") }
     }
+    // Triangle's terms go wherever its code does: the DLLs and the Java port in impl.java.
+    into("META-INF") {
+        from("THIRD_PARTY_NOTICES.md", "TRIANGLE_LICENSE.txt")
+    }
 }

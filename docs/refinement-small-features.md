@@ -1,5 +1,10 @@
 # Slice 5: terminating quality refinement on fine-featured boundaries
 
+> **History.** This describes the pure-Java mesher this project had before
+> 2026-12-08, an implementation of its own that produced a different valid mesh
+> from native Triangle's. It was replaced by a Java port of Triangle that
+> produces native Triangle's mesh exactly (see
+> [architecture.md](architecture.md)); the classes named here no longer exist.
 Status: **shipped** (concentric-shell splitting + the Miller–Pav–Walkington skip
 rule, commit `57ad7c8`). The captured q=33 case now converges to a fully
 `MeshValidator`-valid mesh where it previously diverged. This doc is kept as the

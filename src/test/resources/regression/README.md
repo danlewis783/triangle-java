@@ -105,3 +105,14 @@ What the investigation found:
   encroachment), so downstream computed values differ. If the consumer needs
   agreement, it needs mesh-independent tolerances rather than identical
   triangulations.
+
+## Update (2026-12-08)
+
+The pure-Java mesher is now a port of Triangle that produces native
+Triangle's mesh exactly. On every test run each fixture here is meshed by it,
+compared with native Triangle array for array (`ExactMatchTest`, under
+`apqAQzn`, `apq33.0AQzn`, and three more switch strings), and
+contract-validated (`JavaTriangleMesherTest`, `NativeBindingsTest`). The
+findings above about the "two meshers" date from the earlier mesher. In
+particular the `rectangle-frame-*` value differences no longer arise: the two
+meshers make the same mesh, so downstream values agree.

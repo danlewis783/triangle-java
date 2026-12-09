@@ -54,17 +54,15 @@ Neighbour convention: `neighbors` row `i` lists the triangle across the edge
 ## How they are validated — structurally, not byte-for-byte
 
 Unlike `contract/predicates.txt` (whose exact signs a port must reproduce),
-these meshes are **not** matched byte-for-byte. A correct reimplementation
-produces a *different but equally valid* mesh (different vertex numbering,
-triangle order, Steiner-point placement). So:
+these meshes are **not** matched byte-for-byte: they exist to test the
+contract checker, which must accept any valid mesh, not just Triangle's. So:
 
 - `PhaseValidationTest` loads each `.delaunay`/`.cdt` mesh and checks it against
   the contract invariants appropriate to its phase (via `MeshValidator`),
   proving the validator is a correct phase-by-phase oracle.
 - `ContractTest` does the same for the final `.txt` meshes.
-- The port tests (`DelaunayTriangulatorTest`, `ConstrainedDelaunayTriangulatorTest`,
-  `JavaTriangleMesherTest`) validate the **Java mesher's own output** against the
-  same contract — they do not compare to these files.
+- The Java mesher, a port of Triangle, is compared with native Triangle
+  directly (`ExactMatchTest`, `JavaTriangleMesherTest`), not with these files.
 
 ## Provenance
 

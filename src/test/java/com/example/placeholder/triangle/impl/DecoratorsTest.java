@@ -70,4 +70,62 @@ class DecoratorsTest {
         assertThat(captured).as("primary violations were reported").isNotEmpty();
         assertThat(out.triangleList).as("returns the primary (under-test) output").containsExactly(0, 1, 99);
     }
+
+    @Test
+    void differentialThrowsStrictlyWhenAValidPrimaryIsNotTheReference() {
+        TriangleMesher m =
+                TriangleMeshers.differential(rotated(TriangleMeshers.jnaMesher()), TriangleMeshers.jnaMesher());
+        assertThatThrownBy(() -> m.mesh(validInput))
+                .isInstanceOf(MeshContractException.class)
+                .hasMessageContaining("differs from the reference");
+    }
+
+    @Test
+    void differentialReportsOutputDivergenceOnlyToHandlersThatAskForIt() {
+        TriangleMesher primary = rotated(TriangleMeshers.jnaMesher());
+        List<String> contract = new ArrayList<>();
+        TriangleMeshers.differential(primary, TriangleMeshers.jnaMesher(), (in, p, r) -> contract.addAll(p))
+                .mesh(validInput);
+        assertThat(contract).as("a valid primary is no contract divergence").isEmpty();
+
+        List<String> output = new ArrayList<>();
+        DivergenceHandler listening = new DivergenceHandler() {
+            @Override
+            public void onContractDivergence(TriangleMesherInput in, List<String> p, List<String> r) {
+                output.add("contract");
+            }
+
+            @Override
+            public void onOutputDivergence(TriangleMesherInput in, List<String> differences) {
+                output.addAll(differences);
+            }
+        };
+        TriangleMesherOutput out =
+                TriangleMeshers.differential(primary, TriangleMeshers.jnaMesher(), listening).mesh(validInput);
+        assertThat(output).as("the first difference").first().asString().startsWith("triangleList[0]:");
+        assertThat(out.triangleList).as("the primary output").isEqualTo(primary.mesh(validInput).triangleList);
+    }
+
+    /**
+     * The mesh {@code mesher} makes, with the corners of every triangle rotated one place: the same valid mesh, but
+     * not the same output.
+     */
+    private static TriangleMesher rotated(TriangleMesher mesher) {
+        return input -> {
+            TriangleMesherOutput o = mesher.mesh(input);
+            for (int t = 0; t < o.numberOfTriangles; t++) {
+                int[] c = o.triangleList;
+                int first = c[3 * t];
+                c[3 * t] = c[3 * t + 1];
+                c[3 * t + 1] = c[3 * t + 2];
+                c[3 * t + 2] = first;
+                int[] n = o.neighborList;
+                int neighbor = n[3 * t];
+                n[3 * t] = n[3 * t + 1];
+                n[3 * t + 1] = n[3 * t + 2];
+                n[3 * t + 2] = neighbor;
+            }
+            return o;
+        };
+    }
 }

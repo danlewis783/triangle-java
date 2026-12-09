@@ -212,7 +212,8 @@ public final class InputValidator {
                 continue;
             }
             /* Adding 0.0 turns -0.0 into 0.0, so equal coordinates hash alike. Small integers have their low bits
-            all zero, which multiplication keeps zero, so the bits are folded down with shifts (MurmurHash3's fmix64). */
+            all zero, which multiplication keeps zero, so the bits are folded down with shifts (MurmurHash3's
+            fmix64). */
             long h = Double.doubleToRawLongBits(x + 0.0) * 31 + Double.doubleToRawLongBits(y + 0.0);
             h ^= h >>> 33;
             h *= 0xFF51AFD7ED558CCDL;

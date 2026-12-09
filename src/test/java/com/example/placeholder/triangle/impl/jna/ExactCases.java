@@ -83,7 +83,9 @@ final class ExactCases {
     /** The switches the consumer passes, and those this project's native bindings pass for an input with regions. */
     private static final String[] POLY_SWITCHES = {"apqAQzn", "apq33.0AQzn", "pq20.0AanzQ", "pq33.0AanzQ", "pnzQ"};
 
-    private static final String[] POLY_DIRS = {"src/test/resources/regression", "src/bench/resources/inputs/regression"};
+    private static final String[] POLY_DIRS = {
+        "src/test/resources/regression", "src/bench/resources/inputs/regression"
+    };
 
     private ExactCases() {}
 
