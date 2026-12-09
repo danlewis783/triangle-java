@@ -64,6 +64,32 @@ class InputValidatorTest {
     }
 
     @Test
+    void duplicatesAreFoundByEqualityOfCoordinates() {
+        assertThat(InputValidator.anyDuplicatePoint(new double[] {0.0, 1, -0.0, 1}, 2))
+                .as("0.0 and -0.0")
+                .isTrue();
+        assertThat(InputValidator.anyDuplicatePoint(new double[] {Double.NaN, 1, Double.NaN, 1}, 2))
+                .as("NaN")
+                .isFalse();
+        assertThat(InputValidator.anyDuplicatePoint(new double[] {1, 2, 2, 1}, 2))
+                .as("swapped coordinates")
+                .isFalse();
+        assertThat(InputValidator.anyDuplicatePoint(new double[] {5, 5, 6, 6, 5, 5}, 2))
+                .as("a duplicate beyond the count")
+                .isFalse();
+        int side = 300;
+        double[] lattice = new double[2 * (side * side + 1)];
+        for (int i = 0; i < side * side; i++) {
+            lattice[2 * i] = i % side;
+            lattice[2 * i + 1] = i / side;
+        }
+        assertThat(InputValidator.anyDuplicatePoint(lattice, side * side)).as("lattice").isFalse();
+        lattice[2 * side * side] = 123;
+        lattice[2 * side * side + 1] = 45;
+        assertThat(InputValidator.anyDuplicatePoint(lattice, side * side + 1)).as("lattice and a repeat").isTrue();
+    }
+
+    @Test
     void outOfRangeSegmentEndpointIsNamed() {
         TriangleMesherInput in = square();
         in.segmentList[1] = 99;

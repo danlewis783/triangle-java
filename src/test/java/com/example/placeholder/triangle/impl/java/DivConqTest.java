@@ -469,6 +469,18 @@ class DivConqTest {
         }
     }
 
+    /** A seed that will not be wanted stops being worked out, and the work has stopped when the mesh says so. */
+    @Test
+    void aDiscardedSeedStopsItsReplay() {
+        double[][] points = distinct(1_000_000, 3);
+        Mesh m = meshWith(new double[][] {{0, 0}, {1, 0}});
+        DivConq.Replay replay = DivConq.Replay.start(ranked(sitesOf(points), true), 4242);
+        assertThat(replay).isNotNull();
+        m.deferseed(new DivConq.Running(replay, true, 4242));
+        m.discardseed();
+        assertThat(Thread.getAllStackTraces().keySet()).noneMatch(t -> t.getName().equals("triangle-seed-replay"));
+        assertThat(replay.finish()).as("the seed of a cancelled replay").isEqualTo(-1);
+    }
     @Test
     void joinAndInPiecesRunEverythingOnce() {
         for (int threads : new int[] {4, 1}) {

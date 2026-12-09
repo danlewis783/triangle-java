@@ -73,10 +73,14 @@ tasks.register<JavaExec>("profile") {
     description = "Runs the java-mesher profiling loop under JFR (Java 8)."
     mainClass.set("com.example.placeholder.triangle.bench.ProfileDriver")
     classpath = sourceSets["bench"].runtimeClasspath
+    val jfrDir = layout.buildDirectory.dir("jfr")
     doFirst {
         val scenario = args?.firstOrNull() ?: "ref-rings-q33"
-        mkdir(layout.buildDirectory.dir("jfr"))
+        jfrDir.get().asFile.mkdirs()
         jvmArgs(
+            // Without this, samples in compiled code go to the nearest safepoint, not the line that ran.
+            "-XX:+UnlockDiagnosticVMOptions",
+            "-XX:+DebugNonSafepoints",
             "-XX:FlightRecorderOptions=stackdepth=128",
             "-XX:StartFlightRecording=settings=profile,dumponexit=true," +
                 "filename=build/jfr/$scenario.jfr"

@@ -163,7 +163,11 @@ public final class InputValidator {
     private static void checkDuplicatePoints(TriangleMesherInput in, List<String> v) {
         /* Exactly-equal coordinates only: a duplicated vertex makes insertion
         degenerate (native Triangle silently merges; this library rejects).
-        Detected by sorting the point indices by coordinates. */
+        Detected by sorting the point indices by coordinates, once a hash table
+        has found that there is a duplicate to report. */
+        if (!anyDuplicatePoint(in.pointList, in.numberOfPoints)) {
+            return;
+        }
         Integer[] order = new Integer[in.numberOfPoints];
         for (int i = 0; i < order.length; i++) {
             order[i] = i;
@@ -190,6 +194,42 @@ public final class InputValidator {
                                 + ")");
             }
         }
+    }
+
+    /**
+     * Whether two of the first {@code n} points have equal coordinates by {@code ==}, so that {@code 0.0} equals
+     * {@code -0.0} and a NaN equals nothing.
+     */
+    static boolean anyDuplicatePoint(double[] points, int n) {
+        int capacity = Integer.highestOneBit(Math.max(2 * n, 2) - 1) << 1;
+        int mask = capacity - 1;
+        /* Each slot holds a point index plus one; zero is empty. */
+        int[] table = new int[capacity];
+        for (int i = 0; i < n; i++) {
+            double x = points[2 * i];
+            double y = points[2 * i + 1];
+            if (x != x || y != y) {
+                continue;
+            }
+            /* Adding 0.0 turns -0.0 into 0.0, so equal coordinates hash alike. Small integers have their low bits
+            all zero, which multiplication keeps zero, so the bits are folded down with shifts (MurmurHash3's fmix64). */
+            long h = Double.doubleToRawLongBits(x + 0.0) * 31 + Double.doubleToRawLongBits(y + 0.0);
+            h ^= h >>> 33;
+            h *= 0xFF51AFD7ED558CCDL;
+            h ^= h >>> 33;
+            h *= 0xC4CEB9FE1A85EC53L;
+            h ^= h >>> 33;
+            int slot = (int) h & mask;
+            while (table[slot] != 0) {
+                int j = table[slot] - 1;
+                if (points[2 * j] == x && points[2 * j + 1] == y) {
+                    return true;
+                }
+                slot = (slot + 1) & mask;
+            }
+            table[slot] = i + 1;
+        }
+        return false;
     }
 
     private static void checkSegments(TriangleMesherInput in, List<String> v) {

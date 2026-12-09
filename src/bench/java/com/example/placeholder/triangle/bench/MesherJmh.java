@@ -59,10 +59,13 @@ public class MesherJmh {
         "cdt-1k",
         "cdt-10k",
         "cdt-50k",
+        "cdt-500k",
         "cdt-grid-50k",
         "qual-a1e-2",
         "qual-a1e-3",
         "qual-a1e-4",
+        "qual-a1e-5",
+        "qual-a1e-6",
         "ref-hole-q33",
         "ref-circle-q33",
         "ref-rings-q33"
@@ -86,7 +89,7 @@ public class MesherJmh {
 
     private static final String REGRESSION_DIR = "src/bench/resources/inputs/regression";
 
-    private static TriangleMesherInput build(String scenario) {
+    static TriangleMesherInput build(String scenario) {
         switch (scenario) {
             case "cdt-1k":
                 return BenchmarkInputs.square(1_000, 0);
@@ -94,6 +97,8 @@ public class MesherJmh {
                 return BenchmarkInputs.square(10_000, 0);
             case "cdt-50k":
                 return BenchmarkInputs.square(50_000, 0);
+            case "cdt-500k":
+                return BenchmarkInputs.square(500_000, 0);
             case "cdt-grid-50k":
                 return BenchmarkInputs.grid(224);
             case "qual-a1e-2":
@@ -102,6 +107,10 @@ public class MesherJmh {
                 return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-3);
             case "qual-a1e-4":
                 return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-4);
+            case "qual-a1e-5":
+                return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-5);
+            case "qual-a1e-6":
+                return BenchmarkInputs.squareWithRegionArea(0, 20, 1e-6);
             case "ref-hole-q33":
                 return regression("rectangle-solid-with-hole.poly");
             case "ref-circle-q33":

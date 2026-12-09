@@ -38,9 +38,15 @@ final class Mesh {
     /** No vertex: a NULL vertex pointer in C. */
     static final int NONE = -1;
 
-    static final int[] PLUS1MOD3 = {1, 2, 0};
+    /** {@code plus1mod3[orient]}: read out of a constant, two bits per orientation, so there is no table to load. */
+    static int plus1mod3(int orient) {
+        return (0b00_10_01 >>> (orient << 1)) & 3;
+    }
 
-    static final int[] MINUS1MOD3 = {2, 0, 1};
+    /** {@code minus1mod3[orient]}, as {@link #plus1mod3}. */
+    static int minus1mod3(int orient) {
+        return (0b01_00_10 >>> (orient << 1)) & 3;
+    }
 
     /* Vertex types. A DEADVERTEX has been deleted entirely. An UNDEADVERTEX is not part of the mesh, but is written to
     the output and affects the node numbering unless it is jettisoned. */
@@ -437,6 +443,18 @@ final class Mesh {
         seedpending = pending;
     }
 
+    /**
+     * No more random numbers will be drawn: stop working out the seed, if that is still going on, and wait for the
+     * work to stop. The seed is not meaningful afterwards.
+     */
+    void discardseed() {
+        DivConq.PendingSeed pending = seedpending;
+        if (pending != null) {
+            seedpending = null;
+            pending.discard();
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
     // Setup
     // ---------------------------------------------------------------------------------------------------------------
@@ -535,12 +553,12 @@ final class Mesh {
 
     /** The next edge (counterclockwise) of the triangle. */
     static int lnext(int otri) {
-        return (otri & ~3) | PLUS1MOD3[otri & 3];
+        return (otri & ~3) | plus1mod3(otri & 3);
     }
 
     /** The previous edge (clockwise) of the triangle. */
     static int lprev(int otri) {
-        return (otri & ~3) | MINUS1MOD3[otri & 3];
+        return (otri & ~3) | minus1mod3(otri & 3);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -570,7 +588,9 @@ final class Mesh {
         if (attribstride > 0) {
             /* Only the counted attributes are cleared, as in C; the reserved regional attribute keeps whatever a
             recycled slot held. */
-            Arrays.fill(triattribs, t * attribstride, t * attribstride + eextras, 0.0);
+            for (int i = t * attribstride, end = i + eextras; i < end; i++) {
+                triattribs[i] = 0.0;
+            }
         }
         return t << 2;
     }
@@ -654,11 +674,11 @@ final class Mesh {
     }
 
     int org(int otri) {
-        return tri[TRI_STRIDE * (otri >>> 2) + CORNERS + PLUS1MOD3[otri & 3]];
+        return tri[TRI_STRIDE * (otri >>> 2) + CORNERS + plus1mod3(otri & 3)];
     }
 
     int dest(int otri) {
-        return tri[TRI_STRIDE * (otri >>> 2) + CORNERS + MINUS1MOD3[otri & 3]];
+        return tri[TRI_STRIDE * (otri >>> 2) + CORNERS + minus1mod3(otri & 3)];
     }
 
     int apex(int otri) {
@@ -666,11 +686,11 @@ final class Mesh {
     }
 
     void setorg(int otri, int vertex) {
-        tri[TRI_STRIDE * (otri >>> 2) + CORNERS + PLUS1MOD3[otri & 3]] = vertex;
+        tri[TRI_STRIDE * (otri >>> 2) + CORNERS + plus1mod3(otri & 3)] = vertex;
     }
 
     void setdest(int otri, int vertex) {
-        tri[TRI_STRIDE * (otri >>> 2) + CORNERS + MINUS1MOD3[otri & 3]] = vertex;
+        tri[TRI_STRIDE * (otri >>> 2) + CORNERS + minus1mod3(otri & 3)] = vertex;
     }
 
     void setapex(int otri, int vertex) {

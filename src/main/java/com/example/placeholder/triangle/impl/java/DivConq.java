@@ -1269,6 +1269,9 @@ final class DivConq {
 
         /** The seed the original's sort would have left. */
         long resolve(Mesh m);
+
+        /** Stop any work on the seed, which is not going to be wanted: what the Rust port does when it is dropped. */
+        void discard();
     }
 
     /**
@@ -1298,6 +1301,9 @@ final class DivConq {
         public long resolve(Mesh m) {
             return exactSeed(m, dwyer, seed);
         }
+
+        @Override
+        public void discard() {}
     }
 
     /**
@@ -1320,6 +1326,11 @@ final class DivConq {
         public long resolve(Mesh m) {
             long running = replay.finish();
             return running >= 0 ? running : exactSeed(m, dwyer, seed);
+        }
+
+        @Override
+        public void discard() {
+            replay.cancel();
         }
     }
 
@@ -1372,11 +1383,11 @@ final class DivConq {
         }
 
         private int org(int otri) {
-            return tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.PLUS1MOD3[otri & 3]];
+            return tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.plus1mod3(otri & 3)];
         }
 
         private int dest(int otri) {
-            return tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.MINUS1MOD3[otri & 3]];
+            return tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.minus1mod3(otri & 3)];
         }
 
         private int apex(int otri) {
@@ -1384,11 +1395,11 @@ final class DivConq {
         }
 
         private void setorg(int otri, int vertex) {
-            tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.PLUS1MOD3[otri & 3]] = vertex;
+            tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.plus1mod3(otri & 3)] = vertex;
         }
 
         private void setdest(int otri, int vertex) {
-            tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.MINUS1MOD3[otri & 3]] = vertex;
+            tri[Mesh.TRI_STRIDE * (otri >>> 2) + Mesh.CORNERS + Mesh.minus1mod3(otri & 3)] = vertex;
         }
 
         private void setapex(int otri, int vertex) {

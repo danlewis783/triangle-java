@@ -344,9 +344,13 @@ final class Refine {
         // Enforcing a minimum angle of 30 degrees or so on vertices scattered at random leaves three triangles for
         // each one there was.
         double expected = 4.0 * now;
-        if (b.fixedarea) {
+        // How many triangles the area bounds alone call for; zero if there are none.
+        double bounded = 0.0;
+        if (b.fixedarea || b.vararea) {
             // Triangles of at most the given area average about two thirds of it once the angles are seen to as well.
-            double area = 0.0;
+            // The Rust port looks only at a bound for every triangle (-a with a number); this looks at the bounds of
+            // the regions as well (-a without one), the bound for a triangle being the smaller of the two, as in
+            // testtriangle().
             m.triangles.traversalinit();
             int tri = m.triangletraverse();
             while (tri != -1) {
@@ -361,10 +365,19 @@ final class Refine {
                 double apexx = m.x(apex);
                 double apexy = m.y(apex);
                 double cross = (destx - orgx) * (apexy - orgy) - (desty - orgy) * (apexx - orgx);
-                area += 0.5 * Math.abs(cross);
+                double bound = b.fixedarea ? b.maxarea : Double.POSITIVE_INFINITY;
+                if (b.vararea) {
+                    double regional = m.areabound(triangle);
+                    if (regional > 0.0 && regional < bound) {
+                        bound = regional;
+                    }
+                }
+                if (bound != Double.POSITIVE_INFINITY) {
+                    bounded += Math.abs(cross) / bound;
+                }
                 tri = m.triangletraverse();
             }
-            expected = maxnum(expected, 2.0 * area / b.maxarea);
+            expected = maxnum(expected, bounded);
         }
         if (m.steinerleft >= 0) {
             // Each Steiner point adds two triangles at most.
@@ -380,7 +393,7 @@ final class Refine {
         }
         // A triangle is queued anew each time it changes and is still bad. When the area is what is wrong with them,
         // nearly all are bad until the end; otherwise most of those to be queued are there at the start.
-        return b.fixedarea ? triangles + triangles / 4 : now;
+        return b.fixedarea || bounded > 0.0 ? triangles + triangles / 4 : now;
     }
 
     /** Rust's {@code f64::max}: the larger, or the operand that is a number if the other is not. */

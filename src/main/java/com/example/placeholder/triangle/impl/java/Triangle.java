@@ -47,6 +47,17 @@ public final class Triangle {
         Io.validate(b, input);
 
         Mesh m = new Mesh();
+        try {
+            mesh(m, b, input);
+        } finally {
+            /* No random numbers are drawn after this, so a seed still being worked out on another thread is not
+            going to be wanted. */
+            m.discardseed();
+        }
+        return m;
+    }
+
+    private static void mesh(Mesh m, Behavior b, Input input) {
         m.steinerleft = b.steiner;
         Io.transfernodes(m, input);
 
@@ -92,7 +103,6 @@ public final class Triangle {
         if (!b.quiet) {
             System.out.println();
         }
-        return m;
     }
 
     /**
