@@ -14,12 +14,12 @@ import java.util.function.Consumer;
 /**
  * Factory for {@link TriangleMesher} implementations and decorators. The consumer depends only on this and {@link
  * TriangleMesher}; the concrete implementations stay in {@code com.example.placeholder.triangle.impl} and its
- * subpackages: {@code java} (pure Java), and {@code jna}, {@code jni}, and {@code swig} (the bindings to the native
- * Triangle library).
+ * subpackages: {@code java} (pure Java), and {@code jna}, {@code jni}, {@code swig}, and {@code ffm} (the bindings to
+ * the native Triangle library).
  * <p>
  * Each implementation comes in its own artifact, {@code triangle-java8}, {@code triangle-jna}, {@code triangle-jni},
- * or {@code triangle-swig}, which depends on this one ({@code triangle-api}). The methods that return one find its
- * class on the classpath and throw {@link IllegalStateException} if its artifact is not there.
+ * {@code triangle-swig}, or {@code triangle-ffm}, which depends on this one ({@code triangle-api}). The methods that
+ * return one find its class on the classpath and throw {@link IllegalStateException} if its artifact is not there.
  */
 public final class TriangleMeshers {
 
@@ -58,6 +58,20 @@ public final class TriangleMeshers {
      */
     public static TriangleMesher swigMesher() {
         return create("com.example.placeholder.triangle.impl.swig.SwigTriangleMesher", "triangle-swig");
+    }
+
+    /**
+     * The FFM binding to a build of the native Triangle library with triangle.h's C interface whose {@code triangulate}
+     * returns a status, such as the Rust port's. It needs Java 25, and the JVM warns unless it is started with
+     * {@code --enable-native-access=ALL-UNNAMED}.
+     *
+     * @param library the library's file, for example {@code triangle-rust.dll}
+     * @return the mesher
+     * @throws UnsatisfiedLinkError if the library cannot be loaded
+     * @throws UnsupportedClassVersionError if the JVM is older than Java 25
+     */
+    public static TriangleMesher ffmMesher(Path library) {
+        return create("com.example.placeholder.triangle.impl.ffm.FfmTriangleMesher", "triangle-ffm", library);
     }
 
     /** The pure-Java implementation (constrained Delaunay + Ruppert refinement). */

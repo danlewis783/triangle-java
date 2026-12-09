@@ -12,10 +12,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "triangle-jvm"
 
-// Published, and so a Java 8 library to a consumer: the API, the ports, and the bindings.
+// Published: the API, the ports, and the bindings. Each is a Java 8 library to a consumer, except the FFM binding,
+// which needs Java 25.
 include("api")
 include("ports:java8")
-include("bindings:jna", "bindings:jni", "bindings:swig")
+include("bindings:jna", "bindings:jni", "bindings:swig", "bindings:ffm")
 
 // Not published: the native libraries the bindings are tested against, the inputs and golden meshes the tests share,
 // and the tests and benchmarks that compare the meshers.

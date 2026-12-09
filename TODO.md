@@ -73,11 +73,14 @@ Then C original fills its column. Its tests run one at a time, because it
 keeps global state. Its edge list (`-e`) depends on where `malloc` puts
 memory, so the matrix compares its edges as a set, or not at all.
 
-## 5. Add the FFM binding on Java 25
+## 5. Add the FFM binding on Java 25 (done)
 
 - Its own subproject on a Java 25 toolchain.
 - Generated with `jextract` from `triangle.h`, or written by hand.
 - Loads each library by path, as JNA does.
+
+Written by hand, in `bindings/ffm`. Its cells, `ffmCOriginalTest`,
+`ffmCLightTest` and `ffmRustTest`, run `BindingCellTest` on Java 25.
 
 ## 6. Write the Java 25 port
 

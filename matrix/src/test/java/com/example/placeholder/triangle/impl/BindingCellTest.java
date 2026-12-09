@@ -32,14 +32,14 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * One cell of the test matrix: a binding to native Triangle (JNA, JNI, or SWIG) with one build of Triangle (C original,
- * C light, or Rust). JNI and SWIG bind their {@code native} methods to the first glue DLL the JVM loads, so each cell
- * runs in a JVM of its own: the build runs this class once per cell, as {@code jnaCLightTest}, {@code jniRustTest}, and
- * so on, and names the cell in system properties:
+ * One cell of the test matrix: a binding to native Triangle (JNA, JNI, SWIG, or FFM) with one build of Triangle (C
+ * original, C light, or Rust). JNI and SWIG bind their {@code native} methods to the first glue DLL the JVM loads, so
+ * each cell runs in a JVM of its own: the build runs this class once per cell, as {@code jnaCLightTest},
+ * {@code jniRustTest}, and so on, on Java 8, or on Java 25 for FFM, and names the cell in system properties:
  * <ul>
- * <li>{@code triangle.matrix.binding}: {@code jna}, {@code jni}, or {@code swig};
+ * <li>{@code triangle.matrix.binding}: {@code jna}, {@code jni}, {@code swig}, or {@code ffm};
  * <li>{@code triangle.matrix.backend}: {@code c-original}, {@code c-light}, or {@code rust};
- * <li>{@code triangle.matrix.library}: for JNA, the library's DLL, such as {@code triangle-rust.dll};
+ * <li>{@code triangle.matrix.library}: for JNA and FFM, the library's DLL, such as {@code triangle-rust.dll};
  * <li>{@code triangle.jni.library} or {@code triangle.swig.library}: for JNI or SWIG, the binding's glue linked to the
  * library, such as {@code trianglejni-rust.dll}.
  * </ul>
@@ -67,8 +67,11 @@ class BindingCellTest {
             case "swig":
                 property("triangle.swig.library");
                 return TriangleMeshers.swigMesher();
+            case "ffm":
+                return TriangleMeshers.ffmMesher(Paths.get(property("triangle.matrix.library")));
             default:
-                throw new IllegalStateException("triangle.matrix.binding is " + binding + ", not jna, jni, or swig");
+                throw new IllegalStateException(
+                        "triangle.matrix.binding is " + binding + ", not jna, jni, swig, or ffm");
         }
     }
 

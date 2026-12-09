@@ -3,8 +3,8 @@
 Jonathan Shewchuk's [Triangle](https://www.cs.cmu.edu/~quake/triangle.html)
 mesh generator for Java — constrained quality Delaunay triangulation of a
 planar straight-line graph (PSLG) with holes and regions — behind a small
-facade, both as a pure-Java port and through three bindings to the native C
-library: JNA, JNI, and SWIG.
+facade, both as a pure-Java port and through four bindings to the native C
+library: JNA, JNI, and SWIG, and FFM on Java 25.
 
 The pure-Java mesher is a **port of Triangle that produces native Triangle's
 mesh exactly**: for the same input and switches, the same vertices, triangles,
@@ -13,9 +13,9 @@ consumer whose regression baselines come from native Triangle can switch to it
 without new baselines. Being a modified version of Triangle, it is under
 Triangle's license (see [Licensing](#licensing)).
 
-Targets **Java 8**. Build with Gradle (`gradlew`). The build compiles the JNI
-and SWIG bindings' DLLs and the native libraries of `natives`, so besides the
-JDK it needs:
+Targets **Java 8**, except the FFM binding, which needs Java 25. Build with
+Gradle (`gradlew`). The build compiles the JNI and SWIG bindings' DLLs and the
+native libraries of `natives`, so besides JDKs 8 and 25 it needs:
 
 - the C Triangle repository on its `light` branch, with the branch
   `original-fixes`, at `../triangle-c` by default (`-PtriangleDir=<path>`
@@ -35,12 +35,14 @@ The build is split into subprojects:
 | `api` | `triangle-api` | the mesher interface, the input and output types, `TriangleMeshers`, the decorators, the contracts, and their tests |
 | `ports/java8` | `triangle-java8` | the pure-Java port of Triangle |
 | `bindings/jna`, `bindings/jni`, `bindings/swig` | `triangle-jna`, `triangle-jni`, `triangle-swig` | the bindings to native Triangle |
+| `bindings/ffm` | `triangle-ffm` | the FFM binding to native Triangle, on Java 25 |
 | `natives` | — | the native libraries the bindings are to be tested against: C original, C light, and Rust |
 | `fixtures` | — | the inputs and golden meshes the tests share |
 | `matrix` | — | the tests that compare the meshers (`ExactMatchTest`, `DifferentialTest`, …) and the benchmarks |
 
 Only the API, the port, and the bindings are published, each as a Java 8
-library in the group `com.example.placeholder`. A consumer depends on the
+library in the group `com.example.placeholder`, except `triangle-ffm`, a
+Java 25 library. A consumer depends on the
 implementation it wants; that brings `triangle-api` with it.
 `TriangleMeshers.javaMesher()` and the other implementation factories find
 their class on the classpath and throw `IllegalStateException` if its artifact
@@ -82,8 +84,8 @@ The consumer depends only on the `com.example.placeholder.triangle` package:
   (interleaved primitive arrays). They are both the natural Java model and the
   marshalling boundary for the native bindings.
 - **`TriangleMeshers`** — factory: `javaMesher()`, `jnaMesher()`,
-  `jniMesher()`, `swigMesher()`, `validating(...)`, `differential(...)`,
-  `comparing(...)`.
+  `jniMesher()`, `swigMesher()`, `ffmMesher(Path)`, `validating(...)`,
+  `differential(...)`, `comparing(...)`.
 
 Output triangles are linear (three corners). **Neighbour-slot convention:**
 `neighborList[3*i + j]` is the triangle across the edge *opposite corner `j`* of
@@ -119,6 +121,9 @@ com.example.placeholder.triangle            facade: TriangleMesher, DTOs, Triang
     .swig                    SWIG binding to native Triangle (bindings/swig)
       SwigTriangleMesher               SWIG adapter to triangleswig.dll
       (generated)                      TriangleSwig, TriangulateIo, … (src/main/swig)
+    .ffm                     FFM binding to native Triangle (bindings/ffm, Java 25)
+      FfmTriangleMesher                FFM adapter to a DLL loaded by path
+      TriangulateIo, TriangleLibrary   struct layout + downcall handles
 ```
 
 Everything above `.java` is in `api`.
@@ -218,7 +223,19 @@ is built once for each build of Triangle, linked to its static library:
 `triangleswig-c-original.dll`, `triangleswig-c-light.dll`, and
 `triangleswig-rust.dll`.
 
-All three bindings check the input the same way, ask Triangle for the same
+### `FfmTriangleMesher` — FFM adapter (Java 25)
+
+The same call through Java 25's Foreign Function and Memory API, written by
+hand: `TriangulateIo` lays out `struct triangulateio` (the same in all three
+builds of Triangle), and `TriangleLibrary` links to `triangulate`, `trifree`,
+and `tristrerror` in a DLL loaded by path, as `jnaMesher(Path)` does. Each call
+copies the input into memory of its own arena, so several threads may mesh at
+once, and meshers of different libraries can be used side by side in one JVM.
+It bundles no build of Triangle: `TriangleMeshers.ffmMesher(Path)` always names
+one. The JVM warns about the FFM API's restricted methods unless it is started
+with `--enable-native-access=ALL-UNNAMED`.
+
+All four bindings check the input the same way, ask Triangle for the same
 mesh with the same switches (`NativeTriangle`), and report failures the same
 way, so their outputs are equal field for field; `BindingCellTest` checks
 that. The JNI and SWIG jars bundle the glue linked to C light under
@@ -357,15 +374,16 @@ all but the binding cells), among others:
   fixture is contract-valid and equal to the JNA mesh. `PredicatesTest`,
   `DivConqTest`, `SegmentsTest`, `CarveTest`, `QualityTestTest`,
   `CircumcenterTest`, `BehaviorTest`, and `MeshTest` test the port's modules.
-- `BindingCellTest` — one cell of the test matrix: the JNA, JNI, or SWIG
+- `BindingCellTest` — one cell of the test matrix: the JNA, JNI, SWIG, or FFM
   pipeline end to end with C original, C light, or Rust, on every scenario and
   regression fixture, whose mesh must be contract-valid and the Java port's
   field for field, and, except with C original, on many threads at once. JNI
   and SWIG can't load two glue DLLs in one JVM, so each cell is a `Test` task
   of its own in `matrix`, such as `jnaCOriginalTest`, `jniCLightTest`, or
-  `swigRustTest`: nine in all. `./gradlew cellTests` runs them all. `JnaTriangleMesherTest`,
-  `JniTriangleMesherTest`, and `SwigTriangleMesherTest` check each binding's
-  raw failure status.
+  `swigRustTest`: twelve in all. The three FFM cells (`ffmCOriginalTest`, …)
+  run the same test classes on Java 25. `./gradlew cellTests` runs them all.
+  `JnaTriangleMesherTest`, `JniTriangleMesherTest`, `SwigTriangleMesherTest`,
+  and `FfmTriangleMesherTest` check each binding's raw failure status.
 - `DecoratorsTest`, `DifferentialTest` — the decorators and the
   java-vs-JNA fuzz, which requires identical output.
 

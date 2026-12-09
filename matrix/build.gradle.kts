@@ -28,11 +28,11 @@ dependencies {
     "benchAnnotationProcessor"(libs.jmh.generator.annprocess)
 }
 
-// The cells of the test matrix's Java 8 rows: each binding with each backend, in a JVM of its own, since JNI and SWIG
+// The cells of the test matrix's binding rows: each binding with each backend, in a JVM of its own, since JNI and SWIG
 // bind their native methods to the first glue DLL the JVM loads. BindingCellTest learns its cell from system
-// properties: the binding, the backend, and for JNA the backend's DLL from natives, for JNI and SWIG the binding's glue
-// linked to the backend. test leaves BindingCellTest out; check runs every cell, and cellTests runs only them. JUnit
-// runs a cell's tests one at a time, as C original needs.
+// properties: the binding, the backend, and for JNA and FFM the backend's DLL from natives, for JNI and SWIG the
+// binding's glue linked to the backend. test leaves BindingCellTest out; check runs every cell, and cellTests runs only
+// them. JUnit runs a cell's tests one at a time, as C original needs.
 tasks.test {
     useJUnitPlatform { excludeTags("cell") }
 }
@@ -45,17 +45,41 @@ val cellTests = tasks.register("cellTests") {
 // The system property that names each binding's library.
 val libraryProperties = mapOf(
     "jna" to "triangle.matrix.library", "jni" to "triangle.jni.library", "swig" to "triangle.swig.library",
+    "ffm" to "triangle.matrix.library",
 )
+
+// The FFM binding needs Java 25, so its cells run the test classes, which target Java 8, on Java 25, with test's
+// dependencies and the binding resolved for Java 25.
+val java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+val ffmCellDependencies = configurations.dependencyScope("ffmCellDependencies")
+dependencies {
+    "ffmCellDependencies"(project(":bindings:ffm"))
+}
+val ffmCellClasspath = configurations.resolvable("ffmCellClasspath") {
+    extendsFrom(configurations.testImplementation.get(), configurations.testRuntimeOnly.get(), ffmCellDependencies.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(
+            TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM),
+        )
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+    }
+}
 
 for (backend in BINDING_BACKENDS) {
     fun resolved(name: String, path: String, usage: String) =
         files(resolveNative("$name${camelCase(backend)}", path, usage, backend)).elements.map { it.single().asFile }
 
-    // JNA loads the backend's DLL; JNI and SWIG load their glue linked to the backend.
+    // JNA and FFM load the backend's DLL; JNI and SWIG load their glue linked to the backend.
+    val dll = resolved("natives", ":natives", NATIVES_USAGE).map { it.resolve("triangle-$backend.dll") }
     val libraries = mapOf(
-        "jna" to resolved("natives", ":natives", NATIVES_USAGE).map { it.resolve("triangle-$backend.dll") },
+        "jna" to dll,
         "jni" to resolved("jni", ":bindings:jni", GLUE_USAGE),
         "swig" to resolved("swig", ":bindings:swig", GLUE_USAGE),
+        "ffm" to dll,
     )
     for ((binding, library) in libraries) {
         val property = libraryProperties.getValue(binding)
@@ -64,6 +88,11 @@ for (backend in BINDING_BACKENDS) {
             description = "Tests the $binding binding with $backend."
             testClassesDirs = sourceSets.test.get().output.classesDirs
             classpath = sourceSets.test.get().runtimeClasspath
+            if (binding == "ffm") {
+                javaLauncher = java25
+                classpath = sourceSets.test.get().output + ffmCellClasspath.get()
+                jvmArgs("--enable-native-access=ALL-UNNAMED")
+            }
             useJUnitPlatform { includeTags("cell") }
             systemProperty("triangle.matrix.binding", binding)
             systemProperty("triangle.matrix.backend", backend)

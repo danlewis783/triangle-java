@@ -22,6 +22,7 @@ One interface, one factory, flat DTOs:
 - `TriangleMeshers` — the factory: `javaMesher()` (the Java port of Triangle),
   `jnaMesher()`, `jniMesher()`, and `swigMesher()` (the JNA, JNI, and SWIG
   bindings to native Triangle; `jnaMesher(Path)` loads another build of it),
+  `ffmMesher(Path)` (the FFM binding, on Java 25, to a build loaded by path),
   and the decorators `validating(...)`,
   `differential(primary, reference, ...)`, `comparing(...)`, and
   `capturing(...)`.
@@ -33,10 +34,12 @@ One interface, one factory, flat DTOs:
 
 Everything else lives in `impl` and may change freely: the decorators and
 failure capture in `impl` itself, the pure-Java mesher in `impl.java`, and the
-bindings to native Triangle in `impl.jna`, `impl.jni`, and `impl.swig`.
+bindings to native Triangle in `impl.jna`, `impl.jni`, `impl.swig`, and
+`impl.ffm`.
 
 Each implementation is its own subproject and artifact: `ports/java8`, and
-`bindings/jna`, `bindings/jni`, and `bindings/swig`. The rest of the API,
+`bindings/jna`, `bindings/jni`, `bindings/swig`, and `bindings/ffm` (the one
+that needs Java 25 rather than 8). The rest of the API,
 `impl` itself included, is in `api`, which they depend on; `TriangleMeshers`
 finds each implementation's class on the classpath. The tests that compare
 meshers with each other, and the benchmarks, are in `matrix`; the inputs and
