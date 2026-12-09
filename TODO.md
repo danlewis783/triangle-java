@@ -17,7 +17,7 @@ code stays in its own repository; this one uses only what they build.
 
 Each step ends in something that can be run.
 
-## 1. Split triangle-jvm into subprojects, changing no behaviour
+## 1. Split triangle-jvm into subprojects, changing no behaviour (done)
 
 - `api`: the mesher interface, input and output types, and contract tests
   (Java 8).

@@ -34,6 +34,13 @@ Everything else lives in `impl` and may change freely: the decorators and
 failure capture in `impl` itself, the pure-Java mesher in `impl.java`, and the
 bindings to native Triangle in `impl.jna`, `impl.jni`, and `impl.swig`.
 
+Each implementation is its own subproject and artifact: `ports/java8`, and
+`bindings/jna`, `bindings/jni`, and `bindings/swig`. The rest of the API,
+`impl` itself included, is in `api`, which they depend on; `TriangleMeshers`
+finds each implementation's class on the classpath. The tests that compare
+meshers with each other, and the benchmarks, are in `matrix`; the inputs and
+golden meshes they share are in `fixtures`.
+
 ## The pure-Java mesher
 
 `impl.java` is Triangle 1.6, reduced to a library, translated into Java from
@@ -104,12 +111,12 @@ Everything that decides the mesh is the C library's, step for step:
 - **Threads change nothing.** Work runs in parallel only where each thread
   writes slots fixed in advance.
 
-`ExactMatchTest` (in the `impl.jna` test package) holds the port to this: it
-meshes several thousand inputs — random clouds, star and lattice PSLGs,
-duplicates, the regression fixtures, and three large cases, under more than
-forty switch strings — through the port and through native Triangle by JNA,
-and requires the same status, and on success the same counts and every output
-array bit for bit. It runs each case again with the grain lowered and 2 to 16
+`ExactMatchTest` (in the `impl.jna` test package of `matrix`) holds the port
+to this: it meshes several thousand inputs — random clouds, star and lattice
+PSLGs, duplicates, the regression fixtures, and three large cases, under more
+than forty switch strings — through the port and through native Triangle by
+JNA, and requires the same status, and on success the same counts and every
+output array bit for bit. It runs each case again with the grain lowered and 2 to 16
 threads, so the parallel paths run on small inputs too.
 
 ## The contracts (how correctness is defined)
@@ -137,8 +144,8 @@ which the strict handler turns into an exception).
   names the file in the exception message** (`[input captured: ...]`). On by
   default; disable with `-Dtriangle.captureFailures=false`, direct with
   `-Dtriangle.captureDir=...`. That file is a ready-made regression fixture:
-  drop it in `src/test/resources/regression/` and on every test run it is
-  meshed by the Java mesher, compared with native Triangle, and
+  drop it in `fixtures/src/main/resources/regression/` and on every test run
+  it is meshed by the Java mesher, compared with native Triangle, and
   contract-validated (see the README there for the case history).
 - To capture *every* case, not just failures:
   `TriangleMeshers.capturing(mesher, "name")` with
@@ -150,7 +157,7 @@ which the strict handler turns into an exception).
 - Exploration harnesses: `./gradlew bench` (java-vs-JNA wall clock over
   synthetic suites or a directory of captured `.poly` inputs), `./gradlew jmh`
   (statistically rigorous sweep of the Java mesher and all three bindings,
-  saved to `build/jmh.json`), `./gradlew profile --args="<scenario> <s>"`
+  saved to `matrix/build/jmh.json`), `./gradlew profile --args="<scenario> <s>"`
   (JFR recording of the pure-Java mesher; inspect with `jfr view hot-methods`).
 
 ## Performance posture

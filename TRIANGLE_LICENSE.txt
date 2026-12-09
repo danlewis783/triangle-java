@@ -1,9 +1,9 @@
 The package com.example.placeholder.triangle.impl.java (the classes in
-src/main/java/com/example/placeholder/triangle/impl/java, compiled into the
-jar under the same package) is a translation into Java of a reduced version
-of Triangle 1.6, "A Two-Dimensional Quality Mesh Generator and Delaunay
-Triangulator", by Jonathan Richard Shewchuk.  It is a modified version of
-Triangle, it remains under the copyright of Triangle's author, and it may be
+ports/java8/src/main/java/com/example/placeholder/triangle/impl/java,
+compiled into the triangle-java8 jar under the same package) is a
+translation into Java of a reduced version of Triangle 1.6, "A
+Two-Dimensional Quality Mesh Generator and Delaunay Triangulator", by
+Jonathan Richard Shewchuk.  It is a modified version of Triangle, it remains under the copyright of Triangle's author, and it may be
 used and distributed only under Triangle's terms, which are stated in the
 header of triangle.c.  That header is reproduced in full at the end of this
 file.
@@ -52,7 +52,7 @@ modified version of Triangle.  The changes, from Triangle 1.6 onwards:
   when the mesh is built is cancelled.  None of this changes the mesh.
 
 For the same input and switches, the package produces the mesh the C
-library produces, value for value: src/test/java/.../impl/jna/
+library produces, value for value: matrix/src/test/java/.../impl/jna/
 ExactMatchTest compares them on several thousand inputs.  README.md
 describes the remaining differences in behavior.
 

@@ -22,6 +22,24 @@ and SWIG bindings' DLLs, so besides the JDK it needs:
   SDK (the build finds them with `vswhere`);
 - SWIG on the `PATH`.
 
+The build is split into subprojects:
+
+| Subproject | Artifact | What it holds |
+|---|---|---|
+| `api` | `triangle-api` | the mesher interface, the input and output types, `TriangleMeshers`, the decorators, the contracts, and their tests |
+| `ports/java8` | `triangle-java8` | the pure-Java port of Triangle |
+| `bindings/jna`, `bindings/jni`, `bindings/swig` | `triangle-jna`, `triangle-jni`, `triangle-swig` | the bindings to native Triangle |
+| `fixtures` | — | the inputs and golden meshes the tests share |
+| `matrix` | — | the tests that compare the meshers (`ExactMatchTest`, `DifferentialTest`, …) and the benchmarks |
+
+Only the API, the port, and the bindings are published, each as a Java 8
+library in the group `com.example.placeholder`. A consumer depends on the
+implementation it wants; that brings `triangle-api` with it.
+`TriangleMeshers.javaMesher()` and the other implementation factories find
+their class on the classpath and throw `IllegalStateException` if its artifact
+is missing. The conventions the subprojects share, and the MSBuild helper of
+the JNI and SWIG builds, are in the included build `build-logic`.
+
 ---
 
 ## Quick start
@@ -79,21 +97,23 @@ com.example.placeholder.triangle            facade: TriangleMesher, DTOs, Triang
       DifferentialTriangleMesher       decorator: run two, require the same output
       ComparingTriangleMesher          decorator: run two, compare as meshes
       NativeTriangle                   switches + failures, shared by bindings
-      NativeLibraryLoader              loads the JNI and SWIG DLLs from the jar
-    .java                    pure-Java mesher: the port of Triangle
+      NativeLibraryLoader              loads the JNI and SWIG DLLs from their jars
+    .java                    pure-Java mesher: the port of Triangle (ports/java8)
       JavaTriangleMesher               adapter to Triangle
       Triangle, TriangleException      the port's entry point and its errors
       DivConq, Segments, Carve, Refine, …  one class per module of Triangle
-    .jna                     JNA binding to native Triangle
+    .jna                     JNA binding to native Triangle (bindings/jna)
       JnaTriangleMesher                JNA adapter to triangle.dll
       TriangulateIO, TriangleLibrary   JNA struct + binding
-    .jni                     JNI binding to native Triangle
+    .jni                     JNI binding to native Triangle (bindings/jni)
       JniTriangleMesher                JNI adapter to trianglejni.dll
       TriangleJni                      native methods (src/main/c)
-    .swig                    SWIG binding to native Triangle
+    .swig                    SWIG binding to native Triangle (bindings/swig)
       SwigTriangleMesher               SWIG adapter to triangleswig.dll
       (generated)                      TriangleSwig, TriangulateIo, … (src/main/swig)
 ```
+
+Everything above `.java` is in `api`.
 
 Everything is layered so each piece is validated **before** the next is built:
 
@@ -167,27 +187,27 @@ global state.
 
 ### `JniTriangleMesher` — JNI adapter
 
-The same call through hand-written JNI glue (`src/main/c/trianglejni.c`): it
-hands the input arrays to `triangulate()` and copies Triangle's output straight
-into the output DTO's fields. The glue is built with Triangle compiled in, as
-`trianglejni.dll`.
+The same call through hand-written JNI glue
+(`bindings/jni/src/main/c/trianglejni.c`): it hands the input arrays to
+`triangulate()` and copies Triangle's output straight into the output DTO's
+fields. The glue is built with Triangle compiled in, as `trianglejni.dll`.
 
 ### `SwigTriangleMesher` — SWIG adapter
 
 The same call through classes SWIG generates from
-`src/main/swig/TriangleSwig.i`: Java fills a `TriangulateIo` struct with C
-arrays and calls `triangulate()` much as the JNA adapter does. The interface
-adds functions that copy whole arrays across JNI, rather than one element per
-call. SWIG's C wrapper is built with Triangle compiled in, as
+`bindings/swig/src/main/swig/TriangleSwig.i`: Java fills a `TriangulateIo`
+struct with C arrays and calls `triangulate()` much as the JNA adapter does.
+The interface adds functions that copy whole arrays across JNI, rather than
+one element per call. SWIG's C wrapper is built with Triangle compiled in, as
 `triangleswig.dll`.
 
 All three bindings check the input the same way, ask Triangle for the same
 mesh with the same switches (`NativeTriangle`), and report failures the same
 way, so their outputs are equal field for field; `NativeBindingsTest` checks
 that. Gradle builds the JNI and SWIG DLLs from the Triangle checkout and
-bundles them in the jar under `win32-x86-64/`, next to `triangle.dll`;
-`NativeLibraryLoader` copies each to a directory under `java.io.tmpdir` named by
-its hash and loads it from there.
+bundles each in its binding's jar under `win32-x86-64/`, as the JNA jar bundles
+`triangle.dll`; `NativeLibraryLoader` copies each to a directory under
+`java.io.tmpdir` named by its hash and loads it from there.
 
 How fast each binding is, measured with `./gradlew jmh` (Java 8, 2 forks,
 2026-12-08):
@@ -252,9 +272,9 @@ repository and must be regenerated there if `triangle.c` changes:
 
 | File(s) | Source | Used by |
 |---|---|---|
-| `main/resources/win32-x86-64/triangle.dll` | MSBuild, `build\Release\triangle.dll` | `JnaTriangleMesher` (JNA) |
-| `test/resources/contract/predicates.txt` | `predicate_oracle.c` | `PredicatesTest` |
-| `test/resources/meshes/*.txt` | `golden_runner.c` (final) and `phase_runner.c` (`.delaunay`, `.cdt`) | `ContractTest`, `PhaseValidationTest` |
+| `bindings/jna/src/main/resources/win32-x86-64/triangle.dll` | MSBuild, `build\Release\triangle.dll` | `JnaTriangleMesher` (JNA) |
+| `fixtures/src/main/resources/contract/predicates.txt` | `predicate_oracle.c` | `PredicatesTest` |
+| `fixtures/src/main/resources/meshes/*.txt` | `golden_runner.c` (final) and `phase_runner.c` (`.delaunay`, `.cdt`) | `ContractTest`, `PhaseValidationTest` |
 
 The mesh files are validated **structurally** (by `MeshValidator`). They exist
 to prove `MeshValidator` is a correct oracle at each phase; the port is
@@ -273,7 +293,7 @@ to learn that prefix.
 
 ## Tests
 
-`./gradlew test` runs, among others:
+`./gradlew test` runs the tests of every subproject, among others:
 
 - `PredicatesTest` — predicate signs vs the oracle (298).
 - `ContractTest` — `MeshValidator` against known-good meshes, plus a teeth-test
@@ -284,7 +304,8 @@ to learn that prefix.
   thousand inputs under more than forty switch strings: the same status, and
   every count and output array bit for bit; then the same cases again on 2 to
   16 threads. `./gradlew exactTest -PexactFilter=<text>` runs only the cases
-  whose name contains the text.
+  whose name contains the text. It, `JavaTriangleMesherTest`,
+  `NativeBindingsTest`, and `DifferentialTest` are in `matrix`.
 - `JavaTriangleMesherTest` — the adapter: every scenario and regression
   fixture is contract-valid and equal to the JNA mesh. `PredicatesTest`,
   `DivConqTest`, `SegmentsTest`, `CarveTest`, `QualityTestTest`,
@@ -297,25 +318,29 @@ to learn that prefix.
   java-vs-JNA fuzz, which requires identical output.
 
 `ScenarioFixtures` holds the shared input scenarios (a port of the C
-`scenarios.c`); `MeshDump` parses the vendored reference meshes.
+`scenarios.c`); `MeshDump` parses the vendored reference meshes. Both are in
+`fixtures`, with the files they read; `FixtureFiles` lists its `.poly` inputs,
+which other subprojects see in its jar.
 
 ---
 
 ## Benchmarks
 
 `./gradlew jmh` runs the JMH benchmarks of the Java mesher and all three native
-bindings, and writes the results to `build/jmh.json` as well as the console.
+bindings, and writes the results to `matrix/build/jmh.json` as well as the
+console.
 `./gradlew bench` runs a java-vs-JNA micro-benchmark (`light` / `heavy`
-synthetic suites, or a directory of captured `.poly` inputs):
+synthetic suites, or a directory of captured `.poly` inputs, relative to the
+repository's root):
 
 ```
 ./gradlew bench --args="heavy"
-./gradlew bench --args="src/bench/resources/inputs/regression"
+./gradlew bench --args="fixtures/src/main/resources/inputs/regression"
 ```
 
 The captured corpus (real consumer + fuzz inputs, all at the q=33 bound that drove
 the refinement work) is catalogued — by geometry — in
-[its README](src/bench/resources/inputs/regression/README.md).
+[its README](fixtures/src/main/resources/inputs/regression/README.md).
 
 ---
 
@@ -355,4 +380,5 @@ The bundled native builds of Triangle (`triangle.dll`, `trianglejni.dll`, and
 `triangleswig.dll`) and the Triangle-generated test data are under the same
 license. The rest of the source here is original work.
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists what comes from
-Triangle; the jar carries it and `TRIANGLE_LICENSE.txt` under `META-INF`.
+Triangle; the jars of the port and the bindings carry it and
+`TRIANGLE_LICENSE.txt` under `META-INF`.

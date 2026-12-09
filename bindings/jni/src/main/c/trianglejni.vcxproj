@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Builds trianglejni.dll: the JNI glue in trianglejni.c, with Triangle compiled in.
+
+  The Gradle build (build-logic's Msbuild.kt) sets NativeDir (where the DLL goes), TriangleDir (the Triangle
+  checkout), JdkHome (for jni.h), and JniHeaderDir (where javac writes the header of TriangleJni.java's native
+  methods).
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <!-- The newest Windows SDK installed. -->
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <!-- The compiler of the Visual Studio that runs this build. -->
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+
+  <PropertyGroup>
+    <OutDir>$(NativeDir)\</OutDir>
+    <IntDir>$(NativeDir)\obj\$(MSBuildProjectName)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+
+  <!-- An optimized build without debug information, statically linked to the Microsoft runtime. -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(TriangleDir);$(JdkHome)\include;$(JdkHome)\include\win32;$(JniHeaderDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <WarningLevel>Level3</WarningLevel>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <ClCompile Include="trianglejni.c" />
+    <!-- Triangle itself, with the definitions, floating-point model, and warning level of Triangle's own build. Its exact
+         predicates depend on the order of floating-point operations, which /fp:strict keeps. -->
+    <ClCompile Include="$(TriangleDir)\triangle.c">
+      <PreprocessorDefinitions>NO_TIMER;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <FloatingPointModel>Strict</FloatingPointModel>
+      <WarningLevel>Level1</WarningLevel>
+    </ClCompile>
+  </ItemGroup>
+
+  <Target Name="CheckProperties" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(NativeDir)' == '' or '$(TriangleDir)' == '' or '$(JdkHome)' == '' or '$(JniHeaderDir)' == ''"
+           Text="Set NativeDir, TriangleDir, JdkHome, and JniHeaderDir, as the Gradle build does." />
+  </Target>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
