@@ -3,7 +3,7 @@
   Builds the JNI glue in trianglejni.c into a DLL linked to the static library of one build of Triangle.
 
   The Gradle build (build-logic's Msbuild.kt) sets NativeDir (where the DLL goes), TargetName (the DLL's name, such as
-  trianglejni-rust), TriangleBackend (c-light or rust), TriangleIncludeDir (the directory of the library's triangle.h),
+  trianglejni-rust), TriangleBackend (c-original, c-light, or rust), TriangleIncludeDir (the directory of the library's triangle.h),
   TriangleLib (the static library), JdkHome (for jni.h), and JniHeaderDir (where javac writes the header of
   TriangleJni.java's native methods).
 -->

@@ -39,8 +39,8 @@ class NativeLibrariesTest {
             Function triangulate = library.getFunction("triangulate");
             Function trifree = library.getFunction("trifree");
 
-            /* A square with a point inside: four triangles. Triangle 1.6's triangulate returns void, so the status
-            is not read. */
+            /* A square with a point inside: four triangles. Each library's triangulate returns 0, TRIANGLE_OK or
+            Rust's TRI_OK, on success. */
             double[] points = {0, 0, 1, 0, 1, 1, 0, 1, 0.5, 0.4};
             try (Memory pointlist = new Memory((long) points.length * Double.BYTES)) {
                 pointlist.write(0, points, 0, points.length);
@@ -49,9 +49,10 @@ class NativeLibrariesTest {
                 in.numberofpoints = points.length / 2;
                 TriangulateIO out = new TriangulateIO();
 
-                triangulate.invokeVoid(new Object[] {"zQ", in, out, null});
+                int status = triangulate.invokeInt(new Object[] {"zQ", in, out, null});
                 out.read();
 
+                assertThat(status).isZero();
                 assertThat(out.numberofpoints).isEqualTo(5);
                 assertThat(out.numberoftriangles).isEqualTo(4);
                 assertThat(out.numberofcorners).isEqualTo(3);
@@ -64,6 +65,21 @@ class NativeLibrariesTest {
                     }
                 }
             }
+        } finally {
+            library.close();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"c-original", "c-light", "rust"})
+    void describesAnErrorStatus(String backend) {
+        File dll = new File(NATIVES_DIR, backend + File.separator + "triangle-" + backend + ".dll");
+        NativeLibrary library = NativeLibrary.getInstance(dll.getAbsolutePath());
+        try {
+            /* 1 is an error in every library: C original's only one, and the first of the others. */
+            String description = library.getFunction("tristrerror").invokeString(new Object[] {1}, false);
+
+            assertThat(description).isNotEmpty().isNotEqualTo("success");
         } finally {
             library.close();
         }

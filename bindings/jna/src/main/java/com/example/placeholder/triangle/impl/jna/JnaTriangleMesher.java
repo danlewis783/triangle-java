@@ -22,11 +22,12 @@ import java.util.List;
  * copies the output mesh back into a {@link TriangleMesherOutput}, and frees the arrays Triangle allocated.
  * <p>
  * The input is checked with {@link InputValidator} first. If Triangle still reports an error, it has freed its own
- * allocations, and this throws an {@link IllegalStateException} carrying Triangle's description, annotated with the
+ * allocations (C original leaks them), and this throws an {@link IllegalStateException} carrying Triangle's description, annotated with the
  * captured input by {@link FailureCapture}.
  * <p>
- * Several threads may mesh at once: the builds of Triangle it is tested with, C light and Rust, keep no global state
- * (the random seed lives in each call's mesh), and each call here uses its own native memory.
+ * Several threads may mesh at once with C light and Rust, which keep no global state (the random seed lives in each
+ * call's mesh), since each call here uses its own native memory. C original keeps global state, so with it only one
+ * thread at a time may mesh.
  */
 public final class JnaTriangleMesher implements TriangleMesher {
 
@@ -88,7 +89,7 @@ public final class JnaTriangleMesher implements TriangleMesher {
             String switches = NativeTriangle.switches(input);
             int status = library.triangulate(switches, in, out, null);
             if (status != TriangleLibrary.TRIANGLE_OK) {
-                /* Triangle has freed what it allocated and left out untouched. */
+                /* Triangle has freed what it allocated and left out untouched, or, for C original, leaked it. */
                 throw FailureCapture.annotate(
                         input, NativeTriangle.failure(status, library.tristrerror(status), switches));
             }

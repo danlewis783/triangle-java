@@ -17,8 +17,9 @@ Targets **Java 8**. Build with Gradle (`gradlew`). The build compiles the JNI
 and SWIG bindings' DLLs and the native libraries of `natives`, so besides the
 JDK it needs:
 
-- the C Triangle repository on its `light` branch, at `../triangle-c` by
-  default (`-PtriangleDir=<path>` names another checkout);
+- the C Triangle repository on its `light` branch, with the branch
+  `original-fixes`, at `../triangle-c` by default (`-PtriangleDir=<path>`
+  names another checkout);
 - the Rust port's repository, at `../triangle-rust` by default
   (`-PtriangleRustDir=<path>` names another checkout), and Cargo on the
   `PATH`;
@@ -203,8 +204,8 @@ The same call through hand-written JNI glue
 (`bindings/jni/src/main/c/trianglejni.c`): it hands the input arrays to
 `triangulate()` and copies Triangle's output straight into the output DTO's
 fields. The glue is built once for each build of Triangle the bindings are
-tested against, linked to its static library: `trianglejni-c-light.dll` and
-`trianglejni-rust.dll`.
+tested against, linked to its static library: `trianglejni-c-original.dll`,
+`trianglejni-c-light.dll`, and `trianglejni-rust.dll`.
 
 ### `SwigTriangleMesher` — SWIG adapter
 
@@ -214,7 +215,8 @@ struct with C arrays and calls `triangulate()` much as the JNA adapter does.
 The interface adds functions that copy whole arrays across JNI, rather than
 one element per call. SWIG runs once, on C light's `triangle.h`; its C wrapper
 is built once for each build of Triangle, linked to its static library:
-`triangleswig-c-light.dll` and `triangleswig-rust.dll`.
+`triangleswig-c-original.dll`, `triangleswig-c-light.dll`, and
+`triangleswig-rust.dll`.
 
 All three bindings check the input the same way, ask Triangle for the same
 mesh with the same switches (`NativeTriangle`), and report failures the same
@@ -300,8 +302,8 @@ compared with native Triangle directly, by `ExactMatchTest`.
 
 The JNI and SWIG DLLs are not vendored: every build compiles the glue and
 links it to each backend's static library from `natives` (the tasks
-`triangleJniCLight`, `triangleJniRust`, `triangleSwigCLight`, and
-`triangleSwigRust`, after `generateSwig`).
+`triangleJniCOriginal`, `triangleJniCLight`, `triangleJniRust`, and the
+same three `triangleSwig` tasks, after `generateSwig`).
 
 `./gradlew :natives:assemble` builds the three native libraries the bindings
 are tested against, each from its sibling checkout, into
@@ -311,16 +313,22 @@ with. All three link the Microsoft runtime statically.
 
 | Backend | Built from |
 |---|---|
-| `c-original` | Triangle 1.6 as Shewchuk wrote it: the `triangle-c` commit `-PtriangleOriginalRef` names (by default `main`), taken from Git with `git archive`, so the checkout stays on `light` and its uncommitted changes are left out |
+| `c-original` | Triangle 1.6 as Shewchuk wrote it, with only the bug fixes a test run needs: the `triangle-c` commit `-PtriangleOriginalRef` names (by default the branch `original-fixes`), taken from Git with `git archive`, so the checkout stays on `light` and its uncommitted changes are left out |
 | `c-light` | the working tree of `triangle-c`, with its own MSBuild projects |
 | `rust` | the working tree of `triangle-rust`, with `cargo build --release` and its own `.cargo\config.toml` (`RUSTFLAGS` is ignored) |
 
+`original-fixes` is `main` (Triangle 1.6 nearly untouched) with these
+changes: `triangulate()` returns `TRIANGLE_OK`, or `TRIANGLE_ERROR` where the
+original ended the process, leaking what the call allocated; `tristrerror()`
+is exported, as from the other two; and three inputs no longer crash it: every
+vertex in one place, collinear vertices with `c`, `q`, or `a` but without `p`,
+and a segment with an endpoint at a duplicate vertex. It still keeps global
+state, so only one thread at a time may call it.
+
 `NativeLibrariesTest` (`./gradlew :natives:test`) loads each DLL and
-triangulates a few points with it. The bindings are tested with C light and
-Rust; C original is not yet one of them, because its `triangulate()` returns
-no status and ends the process on bad input. The subprojects pass the
-libraries and the glue to each other as variants told apart by a backend
-attribute (`build-logic`'s `Natives.kt`).
+triangulates a few points with it. The bindings are tested with all three.
+The subprojects pass the libraries and the glue to each other as variants
+told apart by a backend attribute (`build-logic`'s `Natives.kt`).
 
 `win32-x86-64` is JNA's resource prefix for 64-bit Windows. For other platforms,
 build the corresponding shared libraries and place them under the matching
@@ -350,12 +358,12 @@ all but the binding cells), among others:
   `DivConqTest`, `SegmentsTest`, `CarveTest`, `QualityTestTest`,
   `CircumcenterTest`, `BehaviorTest`, and `MeshTest` test the port's modules.
 - `BindingCellTest` — one cell of the test matrix: the JNA, JNI, or SWIG
-  pipeline end to end with C light or Rust, on every scenario and regression
-  fixture, whose mesh must be contract-valid and the Java port's field for
-  field, and on many threads at once. JNI and SWIG can't load two glue DLLs in
-  one JVM, so each cell is a `Test` task of its own in `matrix`: `jnaCLightTest`,
-  `jnaRustTest`, `jniCLightTest`, `jniRustTest`, `swigCLightTest`, and
-  `swigRustTest`. `./gradlew cellTests` runs them all. `JnaTriangleMesherTest`,
+  pipeline end to end with C original, C light, or Rust, on every scenario and
+  regression fixture, whose mesh must be contract-valid and the Java port's
+  field for field, and, except with C original, on many threads at once. JNI
+  and SWIG can't load two glue DLLs in one JVM, so each cell is a `Test` task
+  of its own in `matrix`, such as `jnaCOriginalTest`, `jniCLightTest`, or
+  `swigRustTest`: nine in all. `./gradlew cellTests` runs them all. `JnaTriangleMesherTest`,
   `JniTriangleMesherTest`, and `SwigTriangleMesherTest` check each binding's
   raw failure status.
 - `DecoratorsTest`, `DifferentialTest` — the decorators and the

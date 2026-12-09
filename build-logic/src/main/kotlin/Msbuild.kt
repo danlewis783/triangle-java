@@ -3,8 +3,8 @@
 // binding needs no glue: it loads the vendored triangle.dll in its resources, or a library it is given.
 //
 // Besides the JDK, they need:
-//   - the Triangle checkout on its light branch, which natives expects at ../triangle-c beside this repository;
-//     -PtriangleDir=<path> names another, relative to this repository's root;
+//   - the Triangle checkout on its light branch, with the original-fixes branch, which natives expects at
+//     ../triangle-c beside this repository; -PtriangleDir=<path> names another, relative to this repository's root;
 //   - Visual Studio or its Build Tools with the x64 C++ compiler and a Windows SDK, which vswhere finds;
 //   - SWIG on the PATH, for the SWIG binding.
 // The bindings bundle the glue linked to C light in their jar under win32-x86-64/, where NativeLibraryLoader finds it.

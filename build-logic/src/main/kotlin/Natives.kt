@@ -22,10 +22,10 @@ const val NATIVES_USAGE = "triangle-natives"
 const val GLUE_USAGE = "triangle-glue"
 
 /**
- * The backends the bindings are built and tested against. c-original is not one of them yet: its triangulate()
- * returns no status, and ends the process on bad input.
+ * The backends the bindings are built and tested against. c-original keeps global state, so only one thread at a time
+ * may call it.
  */
-val BINDING_BACKENDS = listOf("c-light", "rust")
+val BINDING_BACKENDS = listOf("c-original", "c-light", "rust")
 
 /** [backend] as part of a task or configuration name: CLight for c-light. */
 fun camelCase(backend: String): String =

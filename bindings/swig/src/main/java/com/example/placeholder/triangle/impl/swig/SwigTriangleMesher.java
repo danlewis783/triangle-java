@@ -24,8 +24,9 @@ import java.util.List;
  * The input is checked with {@link InputValidator} first. If Triangle still reports an error, this throws an {@link
  * IllegalStateException} carrying Triangle's description, annotated with the captured input by {@link FailureCapture}.
  * <p>
- * Several threads may mesh at once: the builds of Triangle the wrapper is linked to, C light and Rust, keep no global
- * state, and each call here uses its own C arrays and structures.
+ * Several threads may mesh at once with a wrapper linked to C light or Rust, which keep no global state, since each call
+ * here uses its own C arrays and structures. C original keeps global state, so with its wrapper only one thread at a
+ * time may mesh.
  * <p>
  * The wrapper is chosen for the whole JVM: the bundled {@code triangleswig.dll}, linked to C light, or the wrapper DLL
  * the system property {@code triangle.swig.library} names, such as {@code triangleswig-rust.dll}.
@@ -69,7 +70,7 @@ public final class SwigTriangleMesher implements TriangleMesher {
             String switches = NativeTriangle.switches(input);
             int status = TriangleSwig.triangulate(switches, in, out, null);
             if (status != TriangleSwig.TRIANGLE_OK) {
-                /* Triangle has freed what it allocated and left out untouched. */
+                /* Triangle has freed what it allocated and left out untouched, or, for C original, leaked it. */
                 throw FailureCapture.annotate(
                         input, NativeTriangle.failure(status, TriangleSwig.tristrerror(status), switches));
             }

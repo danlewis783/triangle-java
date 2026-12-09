@@ -30,8 +30,9 @@ dependencies {
 
 // The cells of the test matrix's Java 8 rows: each binding with each backend, in a JVM of its own, since JNI and SWIG
 // bind their native methods to the first glue DLL the JVM loads. BindingCellTest learns its cell from system
-// properties: the binding, and for JNA the backend's DLL from natives, for JNI and SWIG the binding's glue linked to
-// the backend. test leaves BindingCellTest out; check runs every cell, and cellTests runs only them.
+// properties: the binding, the backend, and for JNA the backend's DLL from natives, for JNI and SWIG the binding's glue
+// linked to the backend. test leaves BindingCellTest out; check runs every cell, and cellTests runs only them. JUnit
+// runs a cell's tests one at a time, as C original needs.
 tasks.test {
     useJUnitPlatform { excludeTags("cell") }
 }
@@ -65,6 +66,7 @@ for (backend in BINDING_BACKENDS) {
             classpath = sourceSets.test.get().runtimeClasspath
             useJUnitPlatform { includeTags("cell") }
             systemProperty("triangle.matrix.binding", binding)
+            systemProperty("triangle.matrix.backend", backend)
             inputs.file(library).withPropertyName("library")
             jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-D$property=${library.get().path}") })
         }

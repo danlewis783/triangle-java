@@ -3,13 +3,16 @@
 %module TriangleSwig
 
 /* triangle.h needs REAL, and double is what triangle.c uses. VOID void lets
-   trifree take any pointer without a cast. This block gives them to the C
-   wrapper that SWIG generates. */
+   trifree take any pointer without a cast. C original's triangle.h declares
+   prototypes only with ANSI_DECLARATORS. This block gives them to the C
+   wrapper that SWIG generates, which is compiled with each backend's
+   triangle.h. */
 %{
 #include <stdlib.h>
 #include <string.h>
 #define REAL double
 #define VOID void
+#define ANSI_DECLARATORS
 #include "triangle.h"
 %}
 

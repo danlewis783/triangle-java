@@ -53,7 +53,7 @@ are published, so a consumer still sees a Java 8 library.
 
 Done when the Java 8 rows run with C light and Rust.
 
-## 4. Make a bug-fixes-only branch of C original in triangle-c
+## 4. Make a bug-fixes-only branch of C original in triangle-c (done)
 
 - Base it on `main`: Triangle 1.6 nearly untouched (two MODIFICATION
   marks), with `main()` and 45 `exit` calls still in it.

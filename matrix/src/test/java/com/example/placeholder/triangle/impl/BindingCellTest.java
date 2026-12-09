@@ -1,6 +1,7 @@
 package com.example.placeholder.triangle.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import com.example.placeholder.triangle.TriangleMesher;
@@ -31,19 +32,22 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * One cell of the test matrix: a binding to native Triangle (JNA, JNI, or SWIG) with one build of Triangle (C light or
- * Rust). JNI and SWIG bind their {@code native} methods to the first glue DLL the JVM loads, so each cell runs in a JVM
- * of its own: the build runs this class once per cell, as {@code jnaCLightTest}, {@code jniRustTest}, and so on, and
- * names the cell in system properties:
+ * One cell of the test matrix: a binding to native Triangle (JNA, JNI, or SWIG) with one build of Triangle (C original,
+ * C light, or Rust). JNI and SWIG bind their {@code native} methods to the first glue DLL the JVM loads, so each cell
+ * runs in a JVM of its own: the build runs this class once per cell, as {@code jnaCLightTest}, {@code jniRustTest}, and
+ * so on, and names the cell in system properties:
  * <ul>
  * <li>{@code triangle.matrix.binding}: {@code jna}, {@code jni}, or {@code swig};
+ * <li>{@code triangle.matrix.backend}: {@code c-original}, {@code c-light}, or {@code rust};
  * <li>{@code triangle.matrix.library}: for JNA, the library's DLL, such as {@code triangle-rust.dll};
  * <li>{@code triangle.jni.library} or {@code triangle.swig.library}: for JNI or SWIG, the binding's glue linked to the
  * library, such as {@code trianglejni-rust.dll}.
  * </ul>
  * Every scenario and captured regression fixture must give a contract-valid mesh that is the Java port's, field for
  * field. {@code ExactMatchTest} holds the port to native Triangle bit for bit, so every cell is compared with the same
- * expected mesh. The default {@code test} task leaves this class out.
+ * expected mesh. Several threads must also get those meshes at once, except from C original, which keeps global state.
+ * The bindings ask for no edge list, so C original's, whose order depends on where {@code malloc} puts memory, is never
+ * compared. The default {@code test} task leaves this class out.
  */
 @Tag("cell")
 class BindingCellTest {
@@ -93,6 +97,8 @@ class BindingCellTest {
         /* Neither C light nor Rust keeps global state, so no binding takes a
         lock. Many threads meshing every scenario at once must each get
         exactly the mesh a lone call gives. */
+        assumeFalse(property("triangle.matrix.backend").equals("c-original"),
+                "C original keeps global state, so only one thread at a time may call it");
         List<Scenario> scenarios = ScenarioFixtures.all();
         List<TriangleMesherOutput> expected = new ArrayList<>();
         for (Scenario s : scenarios) {

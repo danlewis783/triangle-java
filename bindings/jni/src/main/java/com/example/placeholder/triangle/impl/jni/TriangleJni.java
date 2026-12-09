@@ -27,9 +27,9 @@ final class TriangleJni {
      * change. A null array, or a count of zero, leaves that input out.
      * <p>
      * On success this fills {@code output} the way {@link JniTriangleMesher} documents and returns {@link
-     * #TRIANGLE_OK}. On failure it returns one of the {@code TRIANGLE_E} codes of triangle.h and leaves {@code output}
-     * as it was; Triangle has freed everything it allocated. If the JVM runs out of memory while copying the mesh out,
-     * the {@link OutOfMemoryError} is thrown instead.
+     * #TRIANGLE_OK}. On failure it returns an error code of triangle.h and leaves {@code output} as it was; Triangle
+     * has freed everything it allocated, or, for C original, leaked it. If the JVM runs out of memory while copying the
+     * mesh out, the {@link OutOfMemoryError} is thrown instead.
      */
     static native int triangulate(
             String switches,

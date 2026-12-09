@@ -3,17 +3,23 @@
    field. */
 #include <stddef.h>
 /* C Triangle's triangle.h needs REAL, and double is what triangle.c uses.
-   VOID void lets trifree take any pointer without a cast. */
+   VOID void lets trifree take any pointer without a cast. C original's
+   declares prototypes only with ANSI_DECLARATORS. */
 #define REAL double
 #define VOID void
+#define ANSI_DECLARATORS
 #include "triangle.h"
 
 /* The Rust port's triangle.h gives the status codes other names, with the
    same values. */
 #ifndef TRIANGLE_OK
 #define TRIANGLE_OK TRI_OK
-#define TRIANGLE_ENOMEMORY TRI_OUT_OF_MEMORY
 #endif
+
+/* The status returned when a Java exception is pending, which Java throws
+   instead: any but TRIANGLE_OK. C original has only TRIANGLE_ERROR, and the
+   others have no such name. */
+#define EXCEPTION_PENDING (-1)
 
 #include "com_example_placeholder_triangle_impl_jni_TriangleJni.h"
 
@@ -163,8 +169,7 @@ Java_com_example_placeholder_triangle_impl_jni_TriangleJni_triangulate(
   /* Null output pointers tell Triangle to allocate the arrays itself. */
   struct triangulateio in = {0}, out = {0};
   const char *sw;
-  /* Returned only when a Java exception is pending, which Java then throws. */
-  jint status = TRIANGLE_ENOMEMORY;
+  jint status = EXCEPTION_PENDING;
 
   /* Each Get may fail with an OutOfMemoryError pending, after which only
      releases are allowed, so stop at the first failure. Triangle reads the
@@ -213,7 +218,8 @@ Java_com_example_placeholder_triangle_impl_jni_TriangleJni_triangulate(
     fill_output(env, output, &out);
     free_output(&out);
   }
-  /* On failure Triangle has freed what it allocated and left out as it was. */
+  /* On failure C light and Rust have freed what they allocated and left out
+     as it was. C original leaks it, which a test run can live with. */
 
 release:
   /* JNI_ABORT: nothing changed, so copy nothing back. */

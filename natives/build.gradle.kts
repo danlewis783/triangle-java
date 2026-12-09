@@ -1,8 +1,10 @@
 // The three native libraries of Triangle that the bindings will be tested against, each built from its sibling
 // checkout and exporting triangulate and trifree through triangle.h's C interface:
 //
-//   c-original  Triangle 1.6 as Shewchuk wrote it: the triangle-c commit -PtriangleOriginalRef names, by default
-//               main, taken from Git, so the checkout can stay on light;
+//   c-original  Triangle 1.6 as Shewchuk wrote it, with only the bug fixes a test run needs: triangulate() returns a
+//               status instead of ending the process, and three inputs no longer crash it. The triangle-c commit
+//               -PtriangleOriginalRef names, by default the branch original-fixes, taken from Git, so the checkout
+//               can stay on light;
 //   c-light     the working tree of the triangle-c checkout (-PtriangleDir, by default ../triangle-c);
 //   rust        the working tree of the triangle-rust checkout (-PtriangleRustDir, by default ../triangle-rust).
 //
@@ -24,7 +26,7 @@ dependencies {
 val triangleDir = triangleDir()
 val triangleRustDir = rootDir.resolve(providers.gradleProperty("triangleRustDir").getOrElse("../triangle-rust"))
     .normalize()
-val originalRef = providers.gradleProperty("triangleOriginalRef").getOrElse("main")
+val originalRef = providers.gradleProperty("triangleOriginalRef").getOrElse("original-fixes")
 val nativesDir = layout.buildDirectory.dir("natives")
 
 /**

@@ -18,8 +18,8 @@ import com.example.placeholder.triangle.impl.NativeTriangle;
  * The input is checked with {@link InputValidator} first. If Triangle still reports an error, this throws an {@link
  * IllegalStateException} carrying Triangle's description, annotated with the captured input by {@link FailureCapture}.
  * <p>
- * Several threads may mesh at once: the builds of Triangle the glue is linked to, C light and Rust, keep no global
- * state, and the glue keeps none either.
+ * Several threads may mesh at once with glue linked to C light or Rust, which keep no global state; the glue keeps none
+ * either. C original keeps global state, so with its glue only one thread at a time may mesh.
  * <p>
  * The glue is chosen for the whole JVM: the bundled {@code trianglejni.dll}, linked to C light, or the glue DLL the
  * system property {@code triangle.jni.library} names.

@@ -10,8 +10,8 @@ import java.nio.file.Path;
 
 /**
  * JNA binding to a native Triangle shared library ({@code triangle.dll} / {@code .so}) with triangle.h's C interface,
- * whose {@code triangulate()} returns a status instead of ending the process: the {@code light} branch of the triangle
- * repository, or the Rust port.
+ * whose {@code triangulate()} returns a status instead of ending the process: the {@code light} or {@code
+ * original-fixes} branch of the triangle repository, or the Rust port.
  * <p>
  * {@link #bundled()} is the build of the light branch this jar bundles under JNA's classpath resource prefix (e.g.
  * {@code /win32-x86-64/triangle.dll}); {@link #load(Path)} loads another build from a file.
@@ -19,8 +19,8 @@ import java.nio.file.Path;
 interface TriangleLibrary extends Library {
 
     /**
-     * The status {@link #triangulate} returns on success; every other status is one of the {@code TRIANGLE_E} codes in
-     * triangle.h.
+     * The status {@link #triangulate} returns on success; every other status is an error code from triangle.h: one of
+     * the {@code TRIANGLE_E} codes, or {@code TRIANGLE_ERROR} for the original-fixes branch.
      */
     int TRIANGLE_OK = 0;
 
@@ -48,8 +48,8 @@ interface TriangleLibrary extends Library {
     /**
      * {@code int triangulate(char *switches, struct triangulateio *in, struct triangulateio *out, struct triangulateio
      * *vorout)}. Triangle only reads {@code switches}. {@code vorout} is never used; pass {@code null}. Returns {@link
-     * #TRIANGLE_OK} or a {@code TRIANGLE_E} code; on failure {@code out} is left as it was and Triangle has freed
-     * everything it allocated.
+     * #TRIANGLE_OK} or an error code. On failure the light branch and the Rust port leave {@code out} as it was and
+     * free everything they allocated; the original-fixes branch leaks it.
      */
     int triangulate(String switches, TriangulateIO in, TriangulateIO out, @Nullable TriangulateIO vorout);
 
